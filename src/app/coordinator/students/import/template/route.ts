@@ -7,11 +7,11 @@ export async function GET() {
 
   // One file can hold every level; studentId is optional.
   const csv = buildCsv(
-    ["firstName", "lastName", "email", "studentId", "level"],
+    ["firstName", "lastName", "email", "studentId", "level", "placementHospital"],
     [
-      ["Ama", "Serwaa", "ama.serwaa@example.com", "PT/2026/001", "Level 100"],
-      ["Kofi", "Mensah", "kofi.mensah@example.com", "PT/2025/014", "Level 200"],
-      ["Esi", "Ofori", "esi.ofori@example.com", "", "Level 300"],
+      ["Ama", "Serwaa", "ama.serwaa@example.com", "PT/2026/001", "Level 100", "Ridge Regional Hospital"],
+      ["Kofi", "Mensah", "kofi.mensah@example.com", "PT/2025/014", "Level 200", "Korle Bu Teaching Hospital"],
+      ["Esi", "Ofori", "esi.ofori@example.com", "", "Level 300", ""],
     ]
   );
 

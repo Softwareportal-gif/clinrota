@@ -18,6 +18,7 @@ const HEADER_ALIASES: Record<keyof RawStudentRow, string[]> = {
   email: ["email", "emailaddress"],
   cohort: ["level", "cohort", "yearlevel", "class"],
   studentId: ["studentid", "studentidnumber", "idnumber", "indexnumber", "matricnumber", "studentnumber"],
+  placementHospital: ["placementhospital", "placement", "hospital", "clinicalsite", "preferredhospital", "preferredplacement", "site", "facility"],
 };
 const normalizeHeader = (h: string) => h.toLowerCase().replace(/[\s_.-]/g, "");
 
@@ -31,6 +32,7 @@ function toRawRow(r: Record<string, string>): RawStudentRow {
     email: pick("email"),
     cohort: pick("cohort"),
     studentId: pick("studentId"),
+    placementHospital: pick("placementHospital"),
   };
 }
 
@@ -142,6 +144,16 @@ export function ImportForm({ cohortDefaults }: { cohortDefaults: CohortDefaults 
   const errorCount = results.filter((r) => r.status === "error").length;
   const waitingCount = results.filter((r) => r.status === "missing_cohort").length;
 
+  // Group all rows (valid + waiting) by preferred placement hospital
+  const placementGroups = results
+    .filter((r) => r.status !== "error")
+    .reduce((acc, r) => {
+      const hospital = r.data.placementHospital?.trim() || "No placement specified";
+      acc.set(hospital, (acc.get(hospital) ?? 0) + 1);
+      return acc;
+    }, new Map<string, number>());
+  const hasAnyPlacement = results.some((r) => r.data.placementHospital?.trim());
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -181,6 +193,22 @@ export function ImportForm({ cohortDefaults }: { cohortDefaults: CohortDefaults 
               {waitingCount > 0 ? ` · ${waitingCount} waiting for a level to be created` : ""}
               {errorCount > 0 ? ` · ${errorCount} ${errorCount === 1 ? "row needs" : "rows need"} fixing` : ""}.
             </p>
+
+            {hasAnyPlacement && (
+              <div className="rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+                <p className="font-medium mb-2">Placement grouping</p>
+                <ul className="space-y-1">
+                  {[...placementGroups.entries()]
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([hospital, count]) => (
+                      <li key={hospital} className="flex justify-between gap-4">
+                        <span>{hospital}</span>
+                        <span className="font-medium">{count} student{count === 1 ? "" : "s"}</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
 
             {missingLevels.length > 0 && phase !== "imported" && (
               <form
@@ -238,6 +266,7 @@ export function ImportForm({ cohortDefaults }: { cohortDefaults: CohortDefaults 
                     <th className="px-3 py-2 text-left font-medium text-gray-700">Email</th>
                     <th className="px-3 py-2 text-left font-medium text-gray-700">Student ID</th>
                     <th className="px-3 py-2 text-left font-medium text-gray-700">Level</th>
+                    <th className="px-3 py-2 text-left font-medium text-gray-700">Placement Hospital</th>
                     <th className="px-3 py-2 text-left font-medium text-gray-700">Status</th>
                   </tr>
                 </thead>
@@ -258,6 +287,9 @@ export function ImportForm({ cohortDefaults }: { cohortDefaults: CohortDefaults 
                         {r.data.studentId || <span className="text-gray-400">—</span>}
                       </td>
                       <td className="px-3 py-2 text-gray-700">{r.data.cohort}</td>
+                      <td className="px-3 py-2 text-gray-700">
+                        {r.data.placementHospital || <span className="text-gray-400">—</span>}
+                      </td>
                       <td className="px-3 py-2">
                         {r.status === "valid" ? (
                           <span className="text-green-700">Ready</span>

@@ -8,6 +8,7 @@ export type RawStudentRow = {
   email: string;
   cohort: string; // the "level" or "cohort" column
   studentId: string; // the school's own ID number; optional
+  placementHospital: string; // preferred clinical placement; optional
 };
 
 export type StudentRowResult = {
@@ -67,7 +68,8 @@ export async function validateStudentRows(
     const cohortName = row.cohort?.trim().replace(/s+/g, " ") ?? "";
     const studentId = row.studentId?.trim() ?? "";
     const studentIdLower = studentId.toLowerCase();
-    const data: RawStudentRow = { firstName, lastName, email, cohort: cohortName, studentId };
+    const placementHospital = row.placementHospital?.trim() ?? "";
+    const data: RawStudentRow = { firstName, lastName, email, cohort: cohortName, studentId, placementHospital };
 
     const fail = (errorMessage: string): StudentRowResult => ({
       row: rowNumber,
