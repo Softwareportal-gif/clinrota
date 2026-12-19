@@ -1,3 +1,4 @@
+import React from "react";
 import { Document, Page, Text, View, Image, StyleSheet, Svg, Circle } from "@react-pdf/renderer";
 import { formatDate } from "@/lib/format-date";
 
@@ -25,6 +26,11 @@ const MUTED  = "#6B7280";
 const CIRCLE_COLOR = "rgba(180,180,220,0.18)";
 const CIRCLE_TEXT  = "rgba(130,130,180,0.55)";
 
+// react-pdf's SVGTextProps doesn't declare fontSize/fill/fontFamily in its TypeScript
+// definitions even though they are valid SVG presentation attributes at runtime.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const SvgText = Text as React.ComponentType<any>;
+
 // ─── Circular text helper ─────────────────────────────────────────────────────
 // Places each character individually around an arc.
 // topArc=true  → degrees increase through top (270°), chars face outward with rotation = deg+90
@@ -46,7 +52,7 @@ function arcChars(
     const y    = cy + r * Math.sin(rad);
     const rot  = topArc ? deg + 90 : deg - 90;
     return (
-      <Text
+      <SvgText
         key={i}
         x={x} y={y}
         fontSize={fontSize}
@@ -56,7 +62,7 @@ function arcChars(
         textAnchor="middle"
       >
         {ch}
-      </Text>
+      </SvgText>
     );
   });
 }
