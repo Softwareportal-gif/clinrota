@@ -12,6 +12,7 @@ type StudentRow = {
   cohortName: string | null;
   hasIssue: boolean;
   issueTypeNames: string[];
+  preferredSites: string[];
 };
 type CohortOption = { id: string; label: string };
 type SiteRow = {
@@ -144,6 +145,12 @@ export function AssignRotationForm({
                   <span className="block truncate text-xs text-gray-500">
                     {s.studentIdNumber} · {s.cohortName ?? "No level"}
                   </span>
+                  {s.preferredSites.length > 0 && (
+                    <span className="block truncate text-xs text-blue-600">
+                      Prefers: {s.preferredSites.slice(0, 3).join(", ")}
+                      {s.preferredSites.length > 3 ? ` +${s.preferredSites.length - 3} more` : ""}
+                    </span>
+                  )}
                 </span>
                 {s.hasIssue && (
                   <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">

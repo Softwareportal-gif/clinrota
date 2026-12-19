@@ -196,6 +196,61 @@ export function studentInviteEmailHtml({
   `;
 }
 
+// Sent to a supervisor when a student submits a log entry for their review.
+export function logSubmittedEmailHtml({
+  supervisorName,
+  studentName,
+  caseTitle,
+  reviewUrl,
+}: {
+  supervisorName: string;
+  studentName: string;
+  caseTitle: string;
+  reviewUrl: string;
+}): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+      <h2>New case entry awaiting your review</h2>
+      <p>Hi ${escapeHtml(supervisorName)},</p>
+      <p>
+        ${escapeHtml(studentName)} has submitted a case entry titled
+        <strong>${escapeHtml(caseTitle)}</strong> for your review.
+      </p>
+      <p>
+        <a href="${escapeHtml(reviewUrl)}" style="display:inline-block;padding:8px 16px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">Review entry</a>
+      </p>
+      <p style="font-size:0.85em;color:#6b7280;">
+        If the button doesn't work, copy this link: ${escapeHtml(reviewUrl)}
+      </p>
+    </div>
+  `;
+}
+
+// Sent nightly to supervisors who have pending log entries awaiting review.
+export function supervisorDigestEmailHtml({
+  supervisorName,
+  pendingCount,
+  loginUrl,
+}: {
+  supervisorName: string;
+  pendingCount: number;
+  loginUrl: string;
+}): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+      <h2>You have ${pendingCount} case entr${pendingCount === 1 ? "y" : "ies"} awaiting review</h2>
+      <p>Hi ${escapeHtml(supervisorName)},</p>
+      <p>
+        ${pendingCount === 1 ? "A student has" : `${pendingCount} students have`} submitted case entries
+        that are waiting for your review on Praxxt.
+      </p>
+      <p>
+        <a href="${escapeHtml(loginUrl)}" style="display:inline-block;padding:8px 16px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">Go to Praxxt</a>
+      </p>
+    </div>
+  `;
+}
+
 // Sent to the admin contact address when any signed-in user creates a
 // support ticket — includes enough about the submitter to reply directly
 // without looking them up, since there's no in-app reply thread.

@@ -13,7 +13,7 @@ export default async function NewRotationPage() {
   const session = await requireRole("COORDINATOR");
   const coordinatorProfile = await getCoordinatorProfileByUserId(session.user.id);
 
-  const [students, cohorts, requiredTypes, docs, sites, supervisors] = await Promise.all([
+  const [students, cohorts, requiredTypes, docs, sites, supervisors, preferences] = await Promise.all([
     prisma.studentProfile.findMany({
       where: { programId: coordinatorProfile.programId },
       include: { user: true, cohort: true },
@@ -39,9 +39,22 @@ export default async function NewRotationPage() {
       include: { user: true },
       orderBy: { user: { name: "asc" } },
     }),
+    prisma.rotationPreference.findMany({
+      where: { student: { programId: coordinatorProfile.programId } },
+      include: { clinicalSite: { select: { name: true } } },
+      orderBy: { rank: "asc" },
+    }),
   ]);
 
   const docByStudentType = new Map(docs.map((d) => [`${d.studentId}:${d.requiredDocumentTypeId}`, d]));
+
+  // Group preferences by student — ranked list of preferred site names.
+  const preferencesByStudent = new Map<string, string[]>();
+  for (const p of preferences) {
+    const list = preferencesByStudent.get(p.studentId) ?? [];
+    list.push(p.clinicalSite.name);
+    preferencesByStudent.set(p.studentId, list);
+  }
 
   const studentRows = students.map((s) => {
     const issueTypeNames = requiredTypes
@@ -55,6 +68,7 @@ export default async function NewRotationPage() {
       cohortName: s.cohort?.name ?? null,
       hasIssue: issueTypeNames.length > 0,
       issueTypeNames,
+      preferredSites: preferencesByStudent.get(s.id) ?? [],
     };
   });
 

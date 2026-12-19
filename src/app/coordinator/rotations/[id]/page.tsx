@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/require-role";
 import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
 import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
-import { formatDateRange, toDateInputValue } from "@/lib/format-date";
+import { formatDate, formatDateRange, toDateInputValue } from "@/lib/format-date";
 import { LOGGING_GRACE_DAYS, rotationPhase } from "@/lib/rotation-status";
 import { PhasePill } from "../phase-pill";
 import { RotationActions, RotationEditForm, SendCertificateButton } from "./rotation-controls";
@@ -29,11 +29,17 @@ export default async function RotationPage({ params }: { params: Promise<{ id: s
   });
   if (!rotation) notFound();
 
-  const supervisors = await prisma.supervisorProfile.findMany({
-    where: { user: { institutionId: coordinatorProfile.program.institutionId } },
-    include: { user: { select: { name: true } } },
-    orderBy: { user: { name: "asc" } },
-  });
+  const [supervisors, lastCertificateLog] = await Promise.all([
+    prisma.supervisorProfile.findMany({
+      where: { user: { institutionId: coordinatorProfile.program.institutionId } },
+      include: { user: { select: { name: true } } },
+      orderBy: { user: { name: "asc" } },
+    }),
+    prisma.auditLog.findFirst({
+      where: { action: "SUPERVISOR_CERTIFICATE_SENT", entityType: "Rotation", entityId: id },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
   const phase = rotationPhase(rotation);
 
   return (
@@ -94,6 +100,11 @@ export default async function RotationPage({ params }: { params: Promise<{ id: s
                 Preview certificate PDF
               </Link>
             </div>
+            {lastCertificateLog && (
+              <p className="mt-2 text-xs text-teal-600">
+                Last sent {formatDate(lastCertificateLog.createdAt)}
+              </p>
+            )}
           </section>
         )}
 

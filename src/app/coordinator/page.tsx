@@ -45,6 +45,7 @@ export default async function CoordinatorDashboard({
         siteDepartment: true,
         supervisor: { include: { user: { select: { name: true } } } },
         rotationScore: true,
+        competencyEvaluations: { select: { status: true }, take: 1 },
       },
       orderBy: { startDate: "desc" },
     }),
@@ -186,11 +187,17 @@ export default async function CoordinatorDashboard({
                         {rotation.siteDepartment ? ` — ${rotation.siteDepartment.name}` : ""} ·{" "}
                         {formatDate(rotation.startDate)} – {formatDate(rotation.endDate)} ·{" "}
                         {rotation.supervisor.user.name} · {rotationPhaseLabel(rotationPhase(rotation))}
+                        {" · Eval: "}
+                        {rotation.competencyEvaluations[0]?.status === "SUBMITTED"
+                          ? "Done"
+                          : rotation.competencyEvaluations[0]?.status === "DRAFT"
+                            ? "In progress"
+                            : "Pending"}
                         {rotation.rotationScore
                           ? ` · ${rotation.rotationScore.finalScore.toFixed(1)}%${
                               rotation.rotationScore.isOverridden ? " (overridden)" : ""
                             } · ${rotation.rotationScore.passed ? "Pass" : "Fail"}`
-                          : " · Not yet calculated"}
+                          : " · Score: —"}
                       </Link>
                     </p>
                   </div>

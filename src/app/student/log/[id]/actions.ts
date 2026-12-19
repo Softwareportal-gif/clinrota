@@ -7,6 +7,9 @@ import { requireRole } from "@/lib/require-role";
 import { getStudentProfileByUserId } from "@/lib/student";
 import { EDITABLE_STATUSES, VITAL_RANGES } from "@/lib/log-entry-constants";
 import type { SaveLogStepPayload } from "@/lib/offline/payloads";
+import { sendEmail, logSubmittedEmailHtml } from "@/lib/email";
+import { getEffectiveDocStatus, isCompliant } from "@/lib/compliance-status";
+import { appBaseUrl } from "@/lib/app-url";
 
 export type CoreResult = { error?: string; ok?: true };
 
@@ -97,6 +100,21 @@ export async function saveLogStepCore(payload: SaveLogStepPayload): Promise<Core
     }
 
     if (payload.intent === "submit") {
+      // Block submission if the student has non-compliant required documents.
+      const [requiredTypes, studentDocs] = await Promise.all([
+        prisma.requiredDocumentType.findMany({
+          where: { program: { studentProfiles: { some: { id: auth.entry.studentId } } }, isActive: true },
+        }),
+        prisma.complianceDocument.findMany({ where: { studentId: auth.entry.studentId } }),
+      ]);
+      const docByType = new Map(studentDocs.map((d) => [d.requiredDocumentTypeId, d]));
+      const missing = requiredTypes.filter((t) => !isCompliant(getEffectiveDocStatus(docByType.get(t.id))));
+      if (missing.length > 0) {
+        return {
+          error: `Your compliance documents are incomplete (${missing.map((t) => t.name).join(", ")}). Upload and get them verified before submitting cases.`,
+        };
+      }
+
       const updated = await prisma.logEntry.update({
         where: { id: payload.logEntryId },
         data: {
@@ -110,16 +128,29 @@ export async function saveLogStepCore(payload: SaveLogStepPayload): Promise<Core
       // Replaying this step twice would otherwise send a duplicate
       // notification — only send it the first time status actually flips.
       if (auth.entry.status !== "SUBMITTED") {
+        const supervisor = updated.rotation.supervisor.user;
         await prisma.notification.create({
           data: {
-            userId: updated.rotation.supervisor.user.id,
+            userId: supervisor.id,
             type: "PENDING_REVIEW",
             title: "New entry awaiting your review",
-            body: `${auth.session.user.name} submitted a new case: ${updated.caseTitle}.`,
+            body: `${auth.session.user.name ?? "A student"} submitted a new case: ${updated.caseTitle}.`,
             relatedEntityType: "LogEntry",
             relatedEntityId: updated.id,
           },
         });
+        // Fire-and-forget: email failures don't block the student's submission.
+        const studentName = auth.session.user.name ?? "A student";
+        sendEmail({
+          to: supervisor.email,
+          subject: `New case entry from ${studentName}`,
+          html: logSubmittedEmailHtml({
+            supervisorName: supervisor.name,
+            studentName,
+            caseTitle: updated.caseTitle,
+            reviewUrl: `${appBaseUrl()}/supervisor/review/${updated.id}`,
+          }),
+        }).catch((err) => console.error("[email] supervisor notify failed:", err));
       }
     } else {
       await prisma.logEntry.update({
