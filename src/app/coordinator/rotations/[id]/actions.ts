@@ -193,7 +193,11 @@ export async function sendSupervisorCertificate(rotationId: string): Promise<Cer
     institutionAddress: settings?.address ?? null,
     signatoryName: settings?.certificateSignatoryName ?? null,
     signatoryTitle: settings?.certificateSignatoryTitle ?? null,
-    logoUrl: settings?.logoUrl ? `${process.env.NEXTAUTH_URL ?? ""}${settings.logoUrl}` : null,
+    logoUrl: settings?.logoUrl
+      ? settings.logoUrl.startsWith("data:")
+        ? settings.logoUrl
+        : `${process.env.NEXTAUTH_URL ?? ""}${settings.logoUrl}`
+      : null,
   };
 
   let pdfBuffer: Buffer;

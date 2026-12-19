@@ -5,9 +5,10 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/require-role";
 import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
-import { saveUploadedFile } from "@/lib/upload";
 
 export type SettingsState = { error?: string; done?: string } | undefined;
+
+const MAX_LOGO_BYTES = 2 * 1024 * 1024; // 2MB
 
 const textSchema = z.object({
   address: z.string().max(500).optional(),
@@ -29,13 +30,16 @@ export async function saveInstitutionSettings(_prev: SettingsState, formData: Fo
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form." };
 
-  // Handle optional logo upload
+  // Store logo as base64 data URI — no file storage service required.
   const logoFile = formData.get("logo") as File | null;
   let logoUrl: string | undefined;
   if (logoFile && logoFile.size > 0) {
-    const result = await saveUploadedFile(logoFile, "institution-logos");
-    if ("error" in result) return { error: result.error };
-    logoUrl = result.url;
+    if (logoFile.size > MAX_LOGO_BYTES) return { error: "Logo must be under 2 MB." };
+    const allowedTypes: Record<string, string> = { "image/png": "png", "image/jpeg": "jpeg", "image/jpg": "jpeg" };
+    const mime = logoFile.type.toLowerCase();
+    if (!allowedTypes[mime]) return { error: "Logo must be a PNG or JPG." };
+    const bytes = Buffer.from(await logoFile.arrayBuffer());
+    logoUrl = `data:${mime};base64,${bytes.toString("base64")}`;
   }
 
   await prisma.institutionSettings.upsert({
