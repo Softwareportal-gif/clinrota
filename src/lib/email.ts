@@ -23,10 +23,12 @@ export async function sendEmail({
   to,
   subject,
   html,
+  attachments,
 }: {
   to: string;
   subject: string;
   html: string;
+  attachments?: { filename: string; content: Buffer }[];
 }): Promise<SendEmailResult> {
   try {
     // Constructed inside the try, not at module scope — the Resend
@@ -40,6 +42,7 @@ export async function sendEmail({
       to,
       subject,
       html,
+      ...(attachments && attachments.length > 0 && { attachments }),
     });
     if (result.error) {
       console.error(`[email] Resend API error sending to ${to}:`, result.error);

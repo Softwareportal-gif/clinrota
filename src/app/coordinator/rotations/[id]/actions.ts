@@ -2,11 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { renderToBuffer } from "@react-pdf/renderer";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/require-role";
 import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
 import { logAudit } from "@/lib/audit-log";
 import { statusForNewRotation } from "@/lib/rotation-status";
+import { sendEmail, escapeHtml } from "@/lib/email";
+import { SupervisorCertificateDocument, type CertificateData } from "./SupervisorCertificateDocument";
 
 export type RotationEditState = { error?: string; done?: string } | undefined;
 
@@ -132,4 +135,113 @@ export async function restoreRotation(rotationId: string): Promise<void> {
     afterData: { previousStatus: rotation.status },
   });
   refresh(rotation.id);
+}
+
+export type CertificateState = { error?: string; done?: string } | undefined;
+
+// Generates a supervisor acknowledgment PDF and emails it to the supervisor.
+// Only available for COMPLETED rotations.
+export async function sendSupervisorCertificate(rotationId: string): Promise<CertificateState> {
+  const { session, coordinatorProfile, rotation } = await ownRotation(rotationId);
+  if (!rotation) return { error: "Rotation not found." };
+  if (rotation.status !== "COMPLETED") return { error: "Certificates can only be sent for completed rotations." };
+
+  const fullRotation = await prisma.rotation.findUnique({
+    where: { id: rotation.id },
+    include: {
+      student: { include: { user: { select: { name: true } } } },
+      supervisor: { include: { user: { select: { name: true, email: true } } } },
+      clinicalSite: { select: { name: true } },
+      siteDepartment: { select: { name: true } },
+      logEntries: { select: { id: true }, where: { status: "APPROVED" } },
+    },
+  });
+  if (!fullRotation) return { error: "Rotation not found." };
+
+  const supervisorEmail = fullRotation.supervisor.user.email;
+  if (!supervisorEmail) return { error: "No email address found for this supervisor." };
+
+  // Load institution settings
+  const [institution, settings] = await Promise.all([
+    prisma.institution.findUnique({
+      where: { id: coordinatorProfile.program.institutionId },
+      select: { name: true },
+    }),
+    prisma.institutionSettings.findUnique({
+      where: { institutionId: coordinatorProfile.program.institutionId },
+    }),
+  ]);
+
+  // Approximate supervision hours from rotation duration (working days × 8h)
+  const msPerDay = 86400000;
+  const durationDays = Math.round((fullRotation.endDate.getTime() - fullRotation.startDate.getTime()) / msPerDay) + 1;
+  const workingDays = Math.round(durationDays * 5 / 7);
+  const totalHours = workingDays * 8;
+
+  const certData: CertificateData = {
+    supervisorName: fullRotation.supervisor.user.name ?? "Supervisor",
+    supervisorTitle: fullRotation.supervisor.professionalTitle ?? null,
+    studentName: fullRotation.student.user.name ?? "Student",
+    clinicalSiteName: fullRotation.clinicalSite.name ?? "Clinical site",
+    departmentName: fullRotation.siteDepartment?.name ?? null,
+    startDate: fullRotation.startDate,
+    endDate: fullRotation.endDate,
+    totalCases: fullRotation.logEntries.length,
+    totalHours,
+    institutionName: institution?.name ?? "Institution",
+    institutionDepartment: settings?.departmentName ?? null,
+    institutionAddress: settings?.address ?? null,
+    signatoryName: settings?.certificateSignatoryName ?? null,
+    signatoryTitle: settings?.certificateSignatoryTitle ?? null,
+    logoUrl: settings?.logoUrl ? `${process.env.NEXTAUTH_URL ?? ""}${settings.logoUrl}` : null,
+  };
+
+  let pdfBuffer: Buffer;
+  try {
+    pdfBuffer = await renderToBuffer(SupervisorCertificateDocument({ data: certData }));
+  } catch (err) {
+    console.error("[certificate] PDF generation failed:", err);
+    return { error: "Failed to generate the certificate PDF. Try again." };
+  }
+
+  const supervisorName = certData.supervisorName;
+  const studentName = certData.studentName;
+
+  const result = await sendEmail({
+    to: supervisorEmail,
+    subject: `Certificate of Clinical Supervision — ${studentName}`,
+    html: `
+      <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto;">
+        <h2>Certificate of Clinical Supervision</h2>
+        <p>Dear ${escapeHtml(supervisorName)},</p>
+        <p>
+          Thank you for supervising <strong>${escapeHtml(studentName)}</strong> during their clinical rotation
+          at <strong>${escapeHtml(certData.clinicalSiteName)}</strong>. Please find your certificate of appreciation
+          attached.
+        </p>
+        <p>Your contribution to clinical training is greatly valued.</p>
+        <p>— ${escapeHtml(institution?.name ?? "Praxxt")}</p>
+        <hr style="margin: 24px 0; border: none; border-top: 1px solid #e5e7eb;" />
+        <p style="font-size: 12px; color: #9ca3af;">Powered by Praxxt · www.praxxt.com</p>
+      </div>
+    `,
+    attachments: [
+      {
+        filename: `supervisor-certificate-${studentName.replace(/\s+/g, "-").toLowerCase()}.pdf`,
+        content: pdfBuffer,
+      },
+    ],
+  });
+
+  if (!result.ok) return { error: result.error };
+
+  await logAudit({
+    actorId: session.user.id,
+    action: "SUPERVISOR_CERTIFICATE_SENT",
+    entityType: "Rotation",
+    entityId: rotation.id,
+    afterData: { supervisorEmail },
+  });
+
+  return { done: `Certificate sent to ${supervisorEmail}.` };
 }

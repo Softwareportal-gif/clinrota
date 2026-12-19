@@ -15,7 +15,7 @@ export const UPLOAD_CONTENT_TYPES: Record<string, string> = {
   ".png": "image/png",
 };
 
-export const UPLOAD_SUBDIRS = ["compliance", "site-mou"] as const;
+export const UPLOAD_SUBDIRS = ["compliance", "site-mou", "institution-logos"] as const;
 export type UploadSubdir = (typeof UPLOAD_SUBDIRS)[number];
 
 // Vercel's filesystem is read-only, so deployed uploads go to a *private*

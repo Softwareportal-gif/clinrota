@@ -8,7 +8,7 @@ import { DashboardHeader } from "@/components/dashboard-header";
 import { formatDateRange, toDateInputValue } from "@/lib/format-date";
 import { LOGGING_GRACE_DAYS, rotationPhase } from "@/lib/rotation-status";
 import { PhasePill } from "../phase-pill";
-import { RotationActions, RotationEditForm } from "./rotation-controls";
+import { RotationActions, RotationEditForm, SendCertificateButton } from "./rotation-controls";
 
 export const metadata: Metadata = { title: "Rotation" };
 
@@ -76,6 +76,17 @@ export default async function RotationPage({ params }: { params: Promise<{ id: s
             }}
           />
         </section>
+
+        {phase === "COMPLETED" && (
+          <section className="rounded-xl border border-teal-100 bg-teal-50 p-5">
+            <h2 className="text-sm font-semibold text-teal-900">Supervisor acknowledgment certificate</h2>
+            <p className="mt-1 mb-4 text-sm text-teal-700">
+              Send a certificate of appreciation to the supervisor for their contribution to this student&apos;s clinical training.
+              The PDF will be generated and emailed directly to the supervisor.
+            </p>
+            <SendCertificateButton rotationId={rotation.id} />
+          </section>
+        )}
 
         <section className="rounded-xl border border-gray-200 bg-white p-5">
           <h2 className="text-sm font-semibold text-gray-900">End or cancel</h2>

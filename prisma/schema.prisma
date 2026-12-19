@@ -106,6 +106,23 @@ model Institution {
   programs      Program[]
   clinicalSites ClinicalSite[]
   users         User[]
+  settings      InstitutionSettings?
+}
+
+// Certificate and branding settings for an institution, managed by coordinators.
+model InstitutionSettings {
+  id                        String  @id @default(uuid())
+  institutionId             String  @unique
+  logoUrl                   String? // served via /uploads/institution-logos/<uuid>.<ext>
+  address                   String? // printed on supervisor certificates
+  certificateSignatoryName  String? // e.g. "Dr. Ama Owusu"
+  certificateSignatoryTitle String? // e.g. "Programme Director"
+  departmentName            String? // e.g. "Department of Nursing"
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
 }
 
 model Program {

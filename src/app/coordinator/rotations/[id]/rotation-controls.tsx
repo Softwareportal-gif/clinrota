@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { cancelRotation, endRotationNow, restoreRotation, updateRotation, type RotationEditState } from "./actions";
+import { cancelRotation, endRotationNow, restoreRotation, updateRotation, sendSupervisorCertificate, type RotationEditState, type CertificateState } from "./actions";
 
 const field = "mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm";
 
@@ -66,6 +66,35 @@ export function RotationEditForm({
         {state?.done && <p className="text-sm text-green-700">{state.done}</p>}
       </div>
     </form>
+  );
+}
+
+export function SendCertificateButton({ rotationId }: { rotationId: string }) {
+  const [state, action, pending] = useActionState<CertificateState, FormData>(
+    async (_prev: CertificateState, _fd: FormData) => sendSupervisorCertificate(rotationId),
+    undefined
+  );
+  return (
+    <div>
+      <form action={action}>
+        <button
+          type="submit"
+          disabled={pending}
+          className="inline-flex items-center gap-2 rounded-md bg-teal-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-60"
+        >
+          {pending ? (
+            <>
+              <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              Generating &amp; sending…
+            </>
+          ) : (
+            "Send certificate to supervisor"
+          )}
+        </button>
+      </form>
+      {state?.error && <p className="mt-2 text-sm text-red-600">{state.error}</p>}
+      {state?.done && <p className="mt-2 text-sm text-green-700">{state.done}</p>}
+    </div>
   );
 }
 
