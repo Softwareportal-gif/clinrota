@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/require-role";
 import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
 import { logAudit } from "@/lib/audit-log";
-import { statusForNewRotation } from "@/lib/rotation-status";
+import { statusForNewRotation, rotationPhase } from "@/lib/rotation-status";
 import { sendEmail, escapeHtml } from "@/lib/email";
 import { SupervisorCertificateDocument, type CertificateData } from "./SupervisorCertificateDocument";
 
@@ -144,7 +144,7 @@ export type CertificateState = { error?: string; done?: string } | undefined;
 export async function sendSupervisorCertificate(rotationId: string): Promise<CertificateState> {
   const { session, coordinatorProfile, rotation } = await ownRotation(rotationId);
   if (!rotation) return { error: "Rotation not found." };
-  if (rotation.status !== "COMPLETED") return { error: "Certificates can only be sent for completed rotations." };
+  if (rotationPhase(rotation) !== "COMPLETED") return { error: "Certificates can only be sent for completed rotations." };
 
   const fullRotation = await prisma.rotation.findUnique({
     where: { id: rotation.id },
