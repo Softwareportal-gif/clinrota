@@ -84,7 +84,16 @@ export default async function RotationPage({ params }: { params: Promise<{ id: s
               Send a certificate of appreciation to the supervisor for their contribution to this student&apos;s clinical training.
               The PDF will be generated and emailed directly to the supervisor.
             </p>
-            <SendCertificateButton rotationId={rotation.id} />
+            <div className="flex flex-wrap items-center gap-3">
+              <SendCertificateButton rotationId={rotation.id} />
+              <Link
+                href={`/coordinator/rotations/${rotation.id}/certificate`}
+                target="_blank"
+                className="text-sm font-medium text-teal-700 underline underline-offset-2 hover:text-teal-900"
+              >
+                Preview certificate PDF
+              </Link>
+            </div>
           </section>
         )}
 

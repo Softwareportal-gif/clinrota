@@ -209,23 +209,39 @@ export async function sendSupervisorCertificate(rotationId: string): Promise<Cer
   }
 
   const supervisorName = certData.supervisorName;
+  const supervisorFirstName = supervisorName.split(" ").pop() ?? supervisorName;
   const studentName = certData.studentName;
+  const studentFirstName = studentName.split(" ")[0] ?? studentName;
+  const institutionName = escapeHtml(institution?.name ?? "Praxxt");
+  const programName = escapeHtml(settings?.departmentName ?? institution?.name ?? "Clinical Programme");
+  const startFmt = fullRotation.startDate.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const endFmt = fullRotation.endDate.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
 
   const result = await sendEmail({
     to: supervisorEmail,
     subject: `Certificate of Clinical Supervision — ${studentName}`,
     html: `
-      <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto;">
-        <h2>Certificate of Clinical Supervision</h2>
-        <p>Dear ${escapeHtml(supervisorName)},</p>
+      <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; color: #111;">
+        <p>Hello ${escapeHtml(supervisorFirstName)},</p>
         <p>
-          Thank you for supervising <strong>${escapeHtml(studentName)}</strong> during their clinical rotation
-          at <strong>${escapeHtml(certData.clinicalSiteName)}</strong>. Please find your certificate of appreciation
-          attached.
+          Thank you so much for your work in instructing
+          <strong>${escapeHtml(studentName)}</strong> during
+          <strong>${programName}</strong>, ${startFmt}&nbsp;–&nbsp;${endFmt}.
         </p>
-        <p>Your contribution to clinical training is greatly valued.</p>
-        <p>— ${escapeHtml(institution?.name ?? "Praxxt")}</p>
-        <hr style="margin: 24px 0; border: none; border-top: 1px solid #e5e7eb;" />
+        <p>
+          We appreciate you spending <strong>${totalHours} hours</strong> with ${escapeHtml(studentFirstName)}
+          and hope that you will use this email to calculate the appropriate CEUs based on your
+          institution's guidelines.
+        </p>
+        <p>
+          Your certificate of appreciation is attached as a PDF. Thank you for your contribution
+          to clinical training — it makes a real difference.
+        </p>
+        <p style="margin-top: 32px;">
+          Warm regards,<br />
+          <strong>${institutionName}</strong>
+        </p>
+        <hr style="margin: 32px 0; border: none; border-top: 1px solid #e5e7eb;" />
         <p style="font-size: 12px; color: #9ca3af;">Powered by Praxxt · www.praxxt.com</p>
       </div>
     `,
