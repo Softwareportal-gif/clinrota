@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/student/profile/cv": PDFKIT_FONTS,
     "/coordinator/students/*/pdf": PDFKIT_FONTS,
+    "/coordinator/rotations/*": PDFKIT_FONTS,
   },
   experimental: {
     serverActions: {
