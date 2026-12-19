@@ -176,51 +176,40 @@ const styles = StyleSheet.create({
   },
   // ── Footer ────────────────────────────────────────────────────────────────
   footer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginTop: 20,
-    paddingTop: 10,
+    marginTop: 16,
+    paddingTop: 8,
     borderTopWidth: 0.5,
     borderTopColor: "#CCCCCC",
   },
-  footerLeft: { flex: 1 },
   footerSignatory: { fontSize: 9, fontFamily: "Helvetica-Bold", color: NAVY },
   footerInst:      { fontSize: 8, color: MUTED, marginTop: 1 },
   footerAddr:      { fontSize: 7, color: MUTED, marginTop: 1 },
-  footerRight:     { alignItems: "flex-end" },
-  dateLabel: { fontSize: 7, color: MUTED, letterSpacing: 0.5, textTransform: "uppercase" },
-  dateValue: { fontSize: 9, fontFamily: "Helvetica-Bold", color: NAVY, marginTop: 2 },
-  // Gold diamond accent (small decorative element in footer)
-  diamond: { fontSize: 10, color: GOLD, marginTop: 4 },
 });
 
 export function SupervisorCertificateDocument({ data }: { data: CertificateData }) {
-  const startFmt   = formatDate(data.startDate);
-  const endFmt     = formatDate(data.endDate);
-  const issuedDate = formatDate(new Date());
+  const startFmt = formatDate(data.startDate);
+  const endFmt   = formatDate(data.endDate);
 
   // Arc text: use department for top arc, institution name for bottom
   const topText    = (data.institutionDepartment ?? data.institutionName).toUpperCase();
   const bottomText = data.institutionName.toUpperCase();
 
-  // Circle geometry
-  // A4 portrait = 595pt wide. Inner usable width ≈ 595 - 2*(24+1+32) = 481
-  // SVG 280×280, centered → left = (481-280)/2 + 24 + 1 + 32 = 157.5 ≈ 158
-  // Top of circle: below header (~110) + title (~30) + gap (~20) = top ~160
-  const SVG_SIZE = 280;
-  const CX = 140, CY = 140; // centre within the SVG
-  const R  = 128;            // circle radius
-  const TEXT_R = 113;        // arc text radius (inward from edge)
+  // Circle geometry — sized to match Northwestern sample proportions
+  // A4 portrait = 595pt wide. SVG 320×320, centred horizontally.
+  const SVG_SIZE = 320;
+  const CX = 160, CY = 160; // centre within the SVG
+  const R  = 148;            // circle radius
+  const TEXT_R = 132;        // arc text radius
 
-  // Top arc: 200°→340° (through 270°=top of circle)
-  // Bottom arc: 160°→20° (decreasing = reads L→R from outside)
-  const topArcStart = 205, topArcEnd = 335;
-  const botArcStart = 155, botArcEnd = 25;
+  // Wider arc spans to match Northwestern (text goes further around the circle)
+  // Top arc: 190°→350° (through 270°=top)
+  // Bottom arc: 170°→10° (decreasing = reads L→R from outside)
+  const topArcStart = 192, topArcEnd = 348;
+  const botArcStart = 168, botArcEnd = 12;
 
   // Absolute position of SVG in page coords (margin 24, border 1, hPad 32)
   const SVG_LEFT = Math.round((595 - SVG_SIZE) / 2);  // horizontally centred on page
-  const SVG_TOP  = 160;
+  const SVG_TOP  = 148;
 
   return (
     <Document title={`Certificate — ${data.supervisorName}`}>
@@ -306,25 +295,18 @@ export function SupervisorCertificateDocument({ data }: { data: CertificateData 
             )}
           </View>
 
-          {/* Footer */}
+          {/* Footer — left-aligned, matching Northwestern layout */}
           <View style={styles.footer}>
-            <View style={styles.footerLeft}>
-              {(data.signatoryName || data.institutionDepartment) && (
-                <Text style={styles.footerSignatory}>
-                  {data.signatoryName ?? data.institutionDepartment ?? ""}
-                  {data.signatoryTitle ? `, ${data.signatoryTitle}` : ""}
-                </Text>
-              )}
-              <Text style={styles.footerInst}>{data.institutionName}</Text>
-              {data.institutionAddress
-                ? <Text style={styles.footerAddr}>{data.institutionAddress}</Text>
-                : null}
-              <Text style={styles.diamond}>◆</Text>
-            </View>
-            <View style={styles.footerRight}>
-              <Text style={styles.dateLabel}>Date of Issue</Text>
-              <Text style={styles.dateValue}>{issuedDate}</Text>
-            </View>
+            {(data.signatoryName || data.institutionDepartment) && (
+              <Text style={styles.footerSignatory}>
+                {data.signatoryName ?? data.institutionDepartment ?? ""}
+                {data.signatoryTitle ? `, ${data.signatoryTitle}` : ""}
+              </Text>
+            )}
+            <Text style={styles.footerInst}>{data.institutionName}</Text>
+            {data.institutionAddress
+              ? <Text style={styles.footerAddr}>{data.institutionAddress}</Text>
+              : null}
           </View>
 
         </View>
