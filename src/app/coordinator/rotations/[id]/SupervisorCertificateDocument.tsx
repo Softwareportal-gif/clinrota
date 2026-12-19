@@ -20,21 +20,24 @@ export type CertificateData = {
   logoUrl?: string | null;
 };
 
-const NAVY   = "#0D1F3C";
-const GOLD   = "#B8963E";
-const MUTED  = "#6B7280";
-const CIRCLE_COLOR = "rgba(180,180,220,0.18)";
-const CIRCLE_TEXT  = "rgba(130,130,180,0.55)";
+// ─── Palette ─────────────────────────────────────────────────────────────────
+const NAVY         = "#0D1F3C";
+const GOLD         = "#B8963E";
+const MUTED        = "#6B7280";
+// react-pdf SVG does NOT support rgba() — use hex + fillOpacity / strokeOpacity
+const CIRCLE_HEX   = "#B4B4DC";   // lavender-grey circle fill
+const CIRCLE_OPACITY = 0.14;      // very transparent watermark
+const ARC_HEX      = "#8080B8";   // arc text colour (hex only)
+const ARC_OPACITY  = 0.45;        // subtle arc text
 
-// react-pdf's SVGTextProps doesn't declare fontSize/fill/fontFamily in its TypeScript
-// definitions even though they are valid SVG presentation attributes at runtime.
+// SVGTextProps in @react-pdf/renderer doesn't expose fontSize / fill / fontFamily
+// as named TypeScript props but they are valid SVG presentation attributes at runtime.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const SvgText = Text as React.ComponentType<any>;
 
-// ─── Circular text helper ─────────────────────────────────────────────────────
-// Places each character individually around an arc.
-// topArc=true  → degrees increase through top (270°), chars face outward with rotation = deg+90
-// topArc=false → bottom arc, degrees go high→low so text reads L→R, rotation = deg-90
+// ─── Circular arc text helper ─────────────────────────────────────────────────
+// topArc=true  → chars read along the top (through 270°), rotation = deg+90
+// topArc=false → chars read along the bottom, degrees go high→low, rotation = deg-90
 function arcChars(
   text: string,
   cx: number, cy: number,
@@ -54,9 +57,11 @@ function arcChars(
     return (
       <SvgText
         key={i}
-        x={x} y={y}
+        x={x}
+        y={y}
         fontSize={fontSize}
-        fill={CIRCLE_TEXT}
+        fill={ARC_HEX}
+        fillOpacity={ARC_OPACITY}
         fontFamily="Helvetica-Bold"
         transform={`rotate(${rot} ${x} ${y})`}
         textAnchor="middle"
@@ -73,18 +78,18 @@ const styles = StyleSheet.create({
     fontFamily: "Helvetica",
     padding: 0,
   },
-  // Outer border
+  // Single thin black outer border (like the Northwestern sample)
   border: {
-    margin: 20,
-    borderWidth: 1.5,
+    margin: 24,
+    borderWidth: 1,
     borderColor: "#1A1A1A",
     flex: 1,
     flexDirection: "column",
-    paddingHorizontal: 28,
-    paddingTop: 24,
-    paddingBottom: 20,
+    paddingHorizontal: 32,
+    paddingTop: 28,
+    paddingBottom: 24,
   },
-  // Header
+  // ── Institution header ────────────────────────────────────────────────────
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -92,13 +97,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   logoImg: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     objectFit: "contain",
-    marginRight: 12,
+    marginRight: 10,
   },
   institutionName: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Helvetica-Bold",
     color: NAVY,
     textAlign: "center",
@@ -110,31 +115,32 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   divider: {
-    borderBottomWidth: 0.75,
-    borderBottomColor: "#CCCCCC",
+    borderBottomWidth: 0.5,
+    borderBottomColor: GOLD,
     marginVertical: 10,
+    marginHorizontal: 20,
   },
-  // Certificate title
+  // ── Certificate title ─────────────────────────────────────────────────────
   certTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Helvetica-Bold",
     color: GOLD,
     textAlign: "center",
-    letterSpacing: 1,
+    letterSpacing: 1.5,
     textTransform: "uppercase",
     marginBottom: 2,
   },
-  // Body content — rendered over the circle
+  // ── Body text (over the circle) ───────────────────────────────────────────
   presentedLabel: {
     fontSize: 9,
     color: MUTED,
     textAlign: "center",
     letterSpacing: 0.5,
-    marginBottom: 6,
+    marginBottom: 8,
     textTransform: "uppercase",
   },
   supervisorName: {
-    fontSize: 24,
+    fontSize: 26,
     fontFamily: "Helvetica-Bold",
     color: NAVY,
     textAlign: "center",
@@ -145,130 +151,146 @@ const styles = StyleSheet.create({
     color: GOLD,
     textAlign: "center",
     fontFamily: "Helvetica-Oblique",
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  bodyText: {
+  bodyLine: {
     fontSize: 11,
     color: "#333333",
     textAlign: "center",
-    lineHeight: 1.65,
+    lineHeight: 1.7,
   },
-  bold: { fontFamily: "Helvetica-Bold", color: NAVY },
-  hoursLine: {
-    fontSize: 12,
-    color: "#333333",
-    textAlign: "center",
-    marginTop: 6,
-  },
-  hoursBold: {
-    fontSize: 14,
+  bold: {
     fontFamily: "Helvetica-Bold",
     color: NAVY,
   },
-  // Footer
-  footerRow: {
+  hoursText: {
+    fontSize: 11,
+    color: "#333333",
+    textAlign: "center",
+    marginTop: 8,
+  },
+  hoursBold: {
+    fontSize: 13,
+    fontFamily: "Helvetica-Bold",
+    color: NAVY,
+  },
+  // ── Footer ────────────────────────────────────────────────────────────────
+  footer: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
-    marginTop: 16,
+    marginTop: 20,
     paddingTop: 10,
     borderTopWidth: 0.5,
     borderTopColor: "#CCCCCC",
   },
   footerLeft: { flex: 1 },
-  footerDept: { fontSize: 9, fontFamily: "Helvetica-Bold", color: NAVY },
-  footerInst: { fontSize: 8, color: MUTED, marginTop: 1 },
-  footerAddr: { fontSize: 7, color: MUTED, marginTop: 1 },
-  footerRight: { alignItems: "flex-end" },
+  footerSignatory: { fontSize: 9, fontFamily: "Helvetica-Bold", color: NAVY },
+  footerInst:      { fontSize: 8, color: MUTED, marginTop: 1 },
+  footerAddr:      { fontSize: 7, color: MUTED, marginTop: 1 },
+  footerRight:     { alignItems: "flex-end" },
   dateLabel: { fontSize: 7, color: MUTED, letterSpacing: 0.5, textTransform: "uppercase" },
   dateValue: { fontSize: 9, fontFamily: "Helvetica-Bold", color: NAVY, marginTop: 2 },
+  // Gold diamond accent (small decorative element in footer)
+  diamond: { fontSize: 10, color: GOLD, marginTop: 4 },
 });
 
 export function SupervisorCertificateDocument({ data }: { data: CertificateData }) {
-  const startFmt  = formatDate(data.startDate);
-  const endFmt    = formatDate(data.endDate);
+  const startFmt   = formatDate(data.startDate);
+  const endFmt     = formatDate(data.endDate);
   const issuedDate = formatDate(new Date());
 
-  // Top arc text: department or institution name (uppercased)
+  // Arc text: use department for top arc, institution name for bottom
   const topText    = (data.institutionDepartment ?? data.institutionName).toUpperCase();
-  // Bottom arc text: 20–24 chars looks best; fallback to fixed string
-  const bottomText = data.institutionName.length > 24
-    ? data.institutionName.slice(0, 24).toUpperCase()
-    : data.institutionName.toUpperCase();
+  const bottomText = data.institutionName.toUpperCase();
 
-  // Circle geometry (coordinate relative to the absolute SVG positioned on page)
-  // Page 595×842, margin 20, border 1.5, hPad 28
-  // Inner width ≈ 595 - 2*(20+1.5+28) = 495
-  // SVG: 300×300, centered → left offset = (495-300)/2 = 97.5 + 20+1.5+28 = 147
-  // On page: left=147, top≈190 (header ~100 + title ~40 + gap ~50)
-  const CX = 150; // circle center in SVG coords
-  const CY = 150;
-  const R  = 138; // circle radius
-  const TEXT_R = 122; // radius of circular text characters
+  // Circle geometry
+  // A4 portrait = 595pt wide. Inner usable width ≈ 595 - 2*(24+1+32) = 481
+  // SVG 280×280, centered → left = (481-280)/2 + 24 + 1 + 32 = 157.5 ≈ 158
+  // Top of circle: below header (~110) + title (~30) + gap (~20) = top ~160
+  const SVG_SIZE = 280;
+  const CX = 140, CY = 140; // centre within the SVG
+  const R  = 128;            // circle radius
+  const TEXT_R = 113;        // arc text radius (inward from edge)
 
-  // Top arc: from 200° to 340° (through 270°=top)
-  // Bottom arc: from 160° to 20° (decreasing = left-to-right from outside)
-  const topArcStart  = 205;
-  const topArcEnd    = 335;
-  const botArcStart  = 155;
-  const botArcEnd    = 25;
+  // Top arc: 200°→340° (through 270°=top of circle)
+  // Bottom arc: 160°→20° (decreasing = reads L→R from outside)
+  const topArcStart = 205, topArcEnd = 335;
+  const botArcStart = 155, botArcEnd = 25;
+
+  // Absolute position of SVG in page coords (margin 24, border 1, hPad 32)
+  const SVG_LEFT = Math.round((595 - SVG_SIZE) / 2);  // horizontally centred on page
+  const SVG_TOP  = 160;
 
   return (
     <Document title={`Certificate — ${data.supervisorName}`}>
       <Page size="A4" orientation="portrait" style={styles.page}>
 
-        {/* ── Circular watermark (absolutely positioned behind content) ─── */}
-        <View style={{ position: "absolute", top: 188, left: 147 }}>
-          <Svg height={300} width={300}>
-            {/* Filled circle background */}
-            <Circle cx={CX} cy={CY} r={R} fill={CIRCLE_COLOR} />
-            {/* Thin circle stroke */}
-            <Circle cx={CX} cy={CY} r={R} fill="none" strokeWidth={0.5} stroke="rgba(130,130,180,0.3)" />
-            {/* Top arc text */}
-            {arcChars(topText, CX, CY, TEXT_R, topArcStart, topArcEnd, 7.5, true)}
-            {/* Bottom arc text */}
-            {arcChars(bottomText, CX, CY, TEXT_R, botArcStart, botArcEnd, 7.5, false)}
+        {/* ── Circular watermark — absolutely behind all content ─────────── */}
+        <View style={{ position: "absolute", top: SVG_TOP, left: SVG_LEFT }}>
+          <Svg width={SVG_SIZE} height={SVG_SIZE}>
+            {/* Lavender circle fill — MUST use hex + fillOpacity, not rgba() */}
+            <Circle
+              cx={CX} cy={CY} r={R}
+              fill={CIRCLE_HEX}
+              fillOpacity={CIRCLE_OPACITY}
+            />
+            {/* Thin circle outline */}
+            <Circle
+              cx={CX} cy={CY} r={R}
+              fill="none"
+              stroke={ARC_HEX}
+              strokeOpacity={0.2}
+              strokeWidth={0.5}
+            />
+            {/* Institution name arced around the top */}
+            {arcChars(topText, CX, CY, TEXT_R, topArcStart, topArcEnd, 7, true)}
+            {/* Institution name arced around the bottom */}
+            {arcChars(bottomText, CX, CY, TEXT_R, botArcStart, botArcEnd, 7, false)}
           </Svg>
         </View>
 
-        {/* ── Main content (renders on top of circle) ─────────────────── */}
+        {/* ── Main content ─────────────────────────────────────────────────── */}
         <View style={styles.border}>
 
           {/* Institution header */}
           <View style={styles.headerRow}>
-            {data.logoUrl ? (
-              <Image src={data.logoUrl} style={styles.logoImg} />
-            ) : null}
+            {data.logoUrl ? <Image src={data.logoUrl} style={styles.logoImg} /> : null}
             <View>
               <Text style={styles.institutionName}>{data.institutionName}</Text>
-              {data.institutionDepartment ? (
-                <Text style={styles.institutionDept}>{data.institutionDepartment}</Text>
-              ) : null}
+              {data.institutionDepartment
+                ? <Text style={styles.institutionDept}>{data.institutionDepartment}</Text>
+                : null}
             </View>
           </View>
 
+          {/* Gold divider */}
           <View style={styles.divider} />
 
-          {/* Certificate title */}
+          {/* Title */}
           <Text style={styles.certTitle}>Certificate of Clinical Supervision</Text>
 
-          {/* Body: flows over the circle */}
-          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", paddingVertical: 16 }}>
+          {/* Body — centred over the circle watermark */}
+          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", paddingVertical: 20 }}>
+
             <Text style={styles.presentedLabel}>This certificate is presented to</Text>
 
             <Text style={styles.supervisorName}>{data.supervisorName}</Text>
 
-            {data.supervisorTitle ? (
-              <Text style={styles.supervisorTitle}>{data.supervisorTitle}</Text>
-            ) : null}
+            {data.supervisorTitle
+              ? <Text style={styles.supervisorTitle}>{data.supervisorTitle}</Text>
+              : null}
 
-            <Text style={[styles.bodyText, { marginTop: 8 }]}>
+            <Text style={[styles.bodyLine, { marginTop: 10 }]}>
               {"For serving as a Clinical Supervisor for"}
             </Text>
-            <Text style={[styles.bodyText, { marginTop: 4 }]}>
+            <Text style={[styles.bodyLine, { marginTop: 4 }]}>
               <Text style={styles.bold}>{data.studentName}</Text>
+              {data.clinicalSiteName
+                ? <Text style={styles.bodyLine}>{" at "}<Text style={styles.bold}>{data.clinicalSiteName}</Text></Text>
+                : null}
             </Text>
-            <Text style={[styles.bodyText, { marginTop: 6 }]}>
+            <Text style={[styles.bodyLine, { marginTop: 8 }]}>
               {"from "}
               <Text style={styles.bold}>{startFmt}</Text>
               {" – "}
@@ -276,26 +298,28 @@ export function SupervisorCertificateDocument({ data }: { data: CertificateData 
             </Text>
 
             {data.totalHours > 0 && (
-              <Text style={[styles.hoursLine, { marginTop: 8 }]}>
+              <Text style={[styles.hoursText, { marginTop: 10 }]}>
                 {"for a total of "}
-                <Text style={styles.hoursBold}>{Math.round(data.totalHours)} hours</Text>
+                <Text style={styles.hoursBold}>{Math.round(data.totalHours)}</Text>
+                {" hours of supervision"}
               </Text>
             )}
           </View>
 
           {/* Footer */}
-          <View style={styles.footerRow}>
+          <View style={styles.footer}>
             <View style={styles.footerLeft}>
-              {data.signatoryName || data.institutionDepartment ? (
-                <Text style={styles.footerDept}>
+              {(data.signatoryName || data.institutionDepartment) && (
+                <Text style={styles.footerSignatory}>
                   {data.signatoryName ?? data.institutionDepartment ?? ""}
                   {data.signatoryTitle ? `, ${data.signatoryTitle}` : ""}
                 </Text>
-              ) : null}
+              )}
               <Text style={styles.footerInst}>{data.institutionName}</Text>
-              {data.institutionAddress ? (
-                <Text style={styles.footerAddr}>{data.institutionAddress}</Text>
-              ) : null}
+              {data.institutionAddress
+                ? <Text style={styles.footerAddr}>{data.institutionAddress}</Text>
+                : null}
+              <Text style={styles.diamond}>◆</Text>
             </View>
             <View style={styles.footerRight}>
               <Text style={styles.dateLabel}>Date of Issue</Text>
