@@ -40,9 +40,14 @@ export default async function RotationsPage() {
           <p className="text-sm text-gray-500">
             Program: {coordinatorProfile.program.name} · {rotations.length} rotation{rotations.length === 1 ? "" : "s"}
           </p>
-          <Link href="/coordinator/rotations/new" className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-            + Assign rotations
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/coordinator/rotations/import" className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              Import from CSV
+            </Link>
+            <Link href="/coordinator/rotations/new" className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white">
+              + Assign rotations
+            </Link>
+          </div>
         </div>
 
         {rotations.length === 0 && <p className="text-sm text-gray-600">No rotations yet. Assign one to get started.</p>}
