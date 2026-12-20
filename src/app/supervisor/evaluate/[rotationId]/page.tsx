@@ -6,6 +6,8 @@ import { DashboardHeader } from "@/components/dashboard-header";
 import { flattenRubric, parseRubric } from "@/lib/discipline-template";
 import { ENTRUSTMENT_LEVEL_VALUE } from "@/lib/entrustment";
 import { EvaluationForm } from "./evaluation-form";
+import { UnitEvaluationCard } from "@/components/unit-evaluation-summary";
+import { openRequestWhere } from "@/lib/unit-evaluation";
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import type { Metadata } from "next";
 
@@ -80,11 +82,18 @@ export default async function EvaluateRotationPage({
 
   // Read-only context for the main supervisor — ward supervisors do their
   // own review/attestation independently; this never feeds grading.
-  const wardActivity = await prisma.logEntry.findMany({
-    where: { rotationId, wardAssignmentId: { not: null } },
-    include: { wardAssignment: { include: { wardSupervisor: { include: { user: true } } } }, review: true },
-    orderBy: { occurredAt: "desc" },
-  });
+  const [wardActivity, unitEvaluations, pendingUnitEvaluations] = await Promise.all([
+    prisma.logEntry.findMany({
+      where: { rotationId, wardAssignmentId: { not: null } },
+      include: { wardAssignment: { include: { wardSupervisor: { include: { user: true } } } }, review: true },
+      orderBy: { occurredAt: "desc" },
+    }),
+    prisma.unitEvaluationRequest.findMany({
+      where: { rotationId, status: "COMPLETED" },
+      orderBy: { periodStart: "asc" },
+    }),
+    prisma.unitEvaluationRequest.count({ where: { rotationId, ...openRequestWhere() } }),
+  ]);
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -97,6 +106,21 @@ export default async function EvaluateRotationPage({
             {formatDate(rotation.endDate)}
           </p>
         </div>
+
+        {(unitEvaluations.length > 0 || pendingUnitEvaluations > 0) && (
+          <section>
+            <h2 className="text-sm font-semibold text-gray-700">Unit evaluations</h2>
+            <p className="mb-3 text-xs text-gray-500">
+              End-of-period evaluations from the in-charges of the units this student worked on.
+              {pendingUnitEvaluations > 0 && ` ${pendingUnitEvaluations} more waiting for an in-charge.`}
+            </p>
+            <div className="space-y-3">
+              {unitEvaluations.map((u) => (
+                <UnitEvaluationCard key={u.id} item={u} />
+              ))}
+            </div>
+          </section>
+        )}
 
         {isFinal ? (
           <div className="space-y-4">

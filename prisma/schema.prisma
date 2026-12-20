@@ -148,6 +148,7 @@ model Program {
   studentProfiles       StudentProfile[]
   coordinatorProfiles   CoordinatorProfile[]
   rotations             Rotation[]
+  placementBatches      PlacementBatch[]
   scoringConfig         ScoringConfig?
   studentImportBatches  StudentImportBatch[]
 
@@ -216,6 +217,7 @@ model Cohort {
   rotations            Rotation[]
   studentImportBatches StudentImportBatch[]
   preferenceCycles     PreferenceCycle[]
+  placementBatches     PlacementBatch[]
 
   @@index([programId])
 }
@@ -355,6 +357,7 @@ model ClinicalSite {
 
   wardSupervisorEligibilities WardSupervisorEligibility[]
   rotationPreferences         RotationPreference[]
+  placementProposals          PlacementProposal[]
 
   @@index([institutionId])
 }
@@ -447,6 +450,7 @@ model User {
   scoringConfigsUpdated ScoringConfig[]           @relation("ScoringConfigUpdatedBy")
   notifications         Notification[]
   auditLogs             AuditLog[]                @relation("AuditActor")
+  placementBatches      PlacementBatch[]          @relation("PlacementBatchCreator")
   studentImportBatches  StudentImportBatch[]
   supportTickets        SupportTicket[]
   conversations         ConversationParticipant[]
@@ -504,6 +508,8 @@ model StudentProfile {
   timesheetEntries      TimesheetEntry[]
   complianceDocuments   ComplianceDocument[]
   competencyEvaluations CompetencyEvaluation[]
+  unitEvaluations       UnitEvaluationRequest[]
+  placementProposals    PlacementProposal[]
   rotationScores        RotationScore[]
   rotationPreferences   RotationPreference[]
   preferenceSubmissions PreferenceSubmission[]
@@ -550,6 +556,7 @@ model SupervisorProfile {
 
   wardEligibleSites WardSupervisorEligibility[]
   wardAssignments   WardAssignment[]
+  placementProposals PlacementProposal[]
 
   @@index([userId])
 }
@@ -636,12 +643,70 @@ model Rotation {
   timesheetEntries      TimesheetEntry[]
   competencyEvaluations CompetencyEvaluation[]
   rotationScore         RotationScore?
+  placementProposal     PlacementProposal?
   wardAssignments       WardAssignment[]
+  unitEvaluations       UnitEvaluationRequest[]
 
   @@index([studentId])
   @@index([supervisorId])
   @@index([clinicalSiteId])
   @@index([startDate, endDate])
+}
+
+enum UnitEvaluationStatus {
+  PENDING
+  COMPLETED
+  CANCELLED // withdrawn by the student before it was done
+  VOIDED // set aside by a coordinator after it was done
+}
+
+// A student's request for an end-of-period evaluation from the in-charge of
+// a unit (ward) they worked on. The evaluator never gets an account: they
+// open a signed link (see src/lib/unit-evaluation.ts), approve the unit's
+// logbook entries, fill a short form, and the link stops working once done.
+// "Expired" is computed from expiresAt, never stored.
+model UnitEvaluationRequest {
+  id             String               @id @default(uuid())
+  rotationId     String
+  studentId      String
+  unitName       String
+  periodStart    DateTime
+  periodEnd      DateTime
+  evaluatorName  String // as the student typed it
+  evaluatorEmail String
+  status         UnitEvaluationStatus @default(PENDING)
+  // Part of the link's signature; bumped when the evaluator's email
+  // changes, which retires every link sent before.
+  linkVersion    Int                  @default(1)
+  expiresAt      DateTime
+  lastSentAt     DateTime?
+  reminderSentAt DateTime?
+
+  requestIp        String?
+  requestUserAgent String?
+
+  completedAt       DateTime?
+  evaluatorFullName String? // as the evaluator typed it
+  evaluatorRank     String?
+  evaluatorPin      String? // NMC registration PIN
+  ratings           Json? // { [itemKey]: 1-5 } — see UNIT_EVALUATION_ITEMS
+  comments          String?   @db.Text
+  submitIp          String?
+  submitUserAgent   String?
+  flags             String[]  @default([])
+  flagsCheckedAt    DateTime? // a coordinator looked at the flags and kept it
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rotation Rotation           @relation(fields: [rotationId], references: [id], onDelete: Cascade)
+  student  StudentProfile     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  reviews  SupervisorReview[]
+
+  @@index([rotationId])
+  @@index([studentId])
+  @@index([evaluatorEmail])
+  @@index([status, expiresAt])
 }
 
 // A student's assignment to a specific ward within one Rotation, and to the
@@ -763,16 +828,22 @@ model LogEntryCompetency {
 model SupervisorReview {
   id           String         @id // client-generated — see LogEntry's id comment
   logEntryId   String         @unique
-  supervisorId String
+  // Null when a unit in-charge without an account decided it through a
+  // unit evaluation link; unitEvaluationRequestId is set instead.
+  supervisorId String?
   decision     ReviewDecision
   comments     String?        @db.Text
   attested     Boolean        @default(false) // "I attest this is accurate" checkbox
   reviewedAt   DateTime       @default(now())
 
-  logEntry   LogEntry @relation(fields: [logEntryId], references: [id], onDelete: Cascade)
-  supervisor User     @relation("SupervisorReviews", fields: [supervisorId], references: [id])
+  unitEvaluationRequestId String?
+
+  logEntry              LogEntry               @relation(fields: [logEntryId], references: [id], onDelete: Cascade)
+  supervisor            User?                  @relation("SupervisorReviews", fields: [supervisorId], references: [id], onDelete: Restrict)
+  unitEvaluationRequest UnitEvaluationRequest? @relation(fields: [unitEvaluationRequestId], references: [id], onDelete: SetNull)
 
   @@index([supervisorId])
+  @@index([unitEvaluationRequestId])
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1094,4 +1165,77 @@ model AnatomyPayment {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Bulk placement: a coordinator uploads a student list, Praxxt proposes a
+// hospital for each student from their choices, and the coordinator posts
+// the proposals hospital by hospital. Posting creates the Rotation.
+// ─────────────────────────────────────────────────────────────────────────
+
+enum PlacementProposalStatus {
+  PROPOSED
+  POSTED
+  REMOVED
+}
+
+// Where the student's choices came from.
+enum PlacementChoiceSource {
+  SHEET // the uploaded spreadsheet
+  PORTAL // the student's Rotation Preferences
+  NONE // neither; the coordinator places them by hand
+}
+
+model PlacementBatch {
+  id          String   @id @default(uuid())
+  programId   String
+  cohortId    String?
+  createdById String
+  fileName    String
+  startDate   DateTime
+  endDate     DateTime
+  // Rows that couldn't be used (unknown student, duplicate, ...), kept so
+  // the review page can show them: [{ row, value, reason }].
+  skippedRows Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  program   Program             @relation(fields: [programId], references: [id], onDelete: Cascade)
+  cohort    Cohort?             @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+  createdBy User                @relation("PlacementBatchCreator", fields: [createdById], references: [id])
+  proposals PlacementProposal[]
+
+  @@index([programId, createdAt])
+}
+
+model PlacementProposal {
+  id             String                  @id @default(uuid())
+  batchId        String
+  studentId      String
+  // Null while the student is unplaced (every choice full, or no choices).
+  clinicalSiteId String?
+  supervisorId   String?
+  status         PlacementProposalStatus @default(PROPOSED)
+  choiceSource   PlacementChoiceSource
+  // The ranked hospitals considered, as clinical site ids, best first.
+  choices        String[]
+  // 1 = got their first choice; null when placed by hand or unplaced.
+  choiceRank     Int?
+  // When the student's choices were submitted; earlier gets priority, and a
+  // random draw settles ties.
+  priorityAt     DateTime
+  drawOrder      Int
+  rotationId     String?                 @unique
+  postedAt       DateTime?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  batch        PlacementBatch     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  student      StudentProfile     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  clinicalSite ClinicalSite?      @relation(fields: [clinicalSiteId], references: [id], onDelete: SetNull)
+  supervisor   SupervisorProfile? @relation(fields: [supervisorId], references: [id], onDelete: SetNull)
+  rotation     Rotation?          @relation(fields: [rotationId], references: [id], onDelete: SetNull)
+
+  @@unique([batchId, studentId])
+  @@index([batchId, clinicalSiteId])
 }

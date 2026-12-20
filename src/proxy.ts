@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { ROLE_HOME, isPublicAnatomyPage, isPublicAuthPage, isSharedPath, loginPathFor } from "@/lib/role-routes";
+import {
+  ROLE_HOME,
+  isPublicAnatomyPage,
+  isPublicAuthPage,
+  isSharedPath,
+  isSignedLinkPage,
+  loginPathFor,
+} from "@/lib/role-routes";
 
 // Next.js 16 renamed `middleware.ts` to `proxy.ts` (the exported function
 // keeps working as a default export either way). This is the coarse,
@@ -13,6 +20,7 @@ export default auth((req) => {
   const isLoggedIn = !!session?.user;
   const role = session?.user?.role;
   const isLoginPage = nextUrl.pathname === "/login";
+  if (isSignedLinkPage(nextUrl.pathname)) return NextResponse.next();
   // /help and /anatomy (and everything under them) are shared across every
   // role — a student and a coordinator both need to reach /help/tickets —
   // unlike every other section, which belongs to exactly one role's home

@@ -61,12 +61,25 @@ export default async function CoordinatorDashboard({
     }),
   ]);
 
-  const pendingOnboardingCount = await prisma.studentProfile.count({
-    where: {
-      programId: coordinatorProfile.programId,
-      user: { status: { in: ["IMPORTED", "INVITED"] } },
-    },
-  });
+  const [pendingOnboardingCount, flaggedUnitEvaluationsCount, placementsToPostCount] = await Promise.all([
+    prisma.studentProfile.count({
+      where: {
+        programId: coordinatorProfile.programId,
+        user: { status: { in: ["IMPORTED", "INVITED"] } },
+      },
+    }),
+    prisma.unitEvaluationRequest.count({
+      where: {
+        rotation: { programId: coordinatorProfile.programId },
+        status: "COMPLETED",
+        flagsCheckedAt: null,
+        NOT: { flags: { isEmpty: true } },
+      },
+    }),
+    prisma.placementProposal.count({
+      where: { status: "PROPOSED", batch: { programId: coordinatorProfile.programId } },
+    }),
+  ]);
 
   // Plain count, not a dedicated page — matches the spec's "don't over-build"
   // for this one. Threshold is a fixed 48h, same unit the spec suggested.
@@ -89,6 +102,13 @@ export default async function CoordinatorDashboard({
   // waiting, so the dashboard surfaces them rather than repeating the menu.
   const attention = [
     {
+      count: placementsToPostCount,
+      label: `proposed placement${placementsToPostCount === 1 ? " is" : "s are"} waiting to be posted`,
+      action: "Bulk placement",
+      href: "/coordinator/placements",
+      tone: "bg-blue-100 text-blue-700",
+    },
+    {
       count: pendingOnboardingCount,
       label: `student${pendingOnboardingCount === 1 ? " hasn't" : "s haven't"} signed in yet`,
       action: "Students",
@@ -107,6 +127,13 @@ export default async function CoordinatorDashboard({
       label: `clinical site${sitesWithIssuesCount === 1 ? " has an" : "s have"} expiring or expired agreement${sitesWithIssuesCount === 1 ? "" : "s"}`,
       action: "Clinical sites",
       href: "/coordinator/sites",
+      tone: "bg-amber-100 text-amber-700",
+    },
+    {
+      count: flaggedUnitEvaluationsCount,
+      label: `unit evaluation${flaggedUnitEvaluationsCount === 1 ? " was" : "s were"} flagged for a check`,
+      action: "Unit evaluations",
+      href: "/coordinator/unit-evaluations",
       tone: "bg-amber-100 text-amber-700",
     },
   ].filter((item) => item.count > 0);

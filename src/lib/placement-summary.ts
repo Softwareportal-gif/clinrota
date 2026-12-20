@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { getStudentRecordData } from "@/lib/student-record";
 import { isCompliant } from "@/lib/compliance-status";
-import { rotationPhase } from "@/lib/rotation-status";
+import { canLogAgainst, loggingClosesOn, rotationPhase } from "@/lib/rotation-status";
+import { formatDate } from "@/lib/format-date";
 
 export type PlacementChecklistItem = {
   label: string;
@@ -23,6 +24,8 @@ export type PlacementSummary = {
   supervisorName: string;
   checklist: PlacementChecklistItem[];
 };
+
+const withNote = (detail: string, note: string | null) => (note ? `${detail} · logging ${note}` : detail);
 
 const hoursText = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -61,6 +64,16 @@ export async function getPlacementSummaries(studentId: string): Promise<Placemen
     const cases = casesByRotation.get(r.id) ?? 0;
     const requiredHours = r.minHoursOverride ?? r.program.defaultMinHours;
     const requiredCases = r.minCasesOverride ?? r.program.defaultMinCases;
+    // Logging links only while the placement is open; otherwise say when it opens or closed.
+    const now = new Date();
+    const open = canLogAgainst(r, now);
+    const closedNote = open
+      ? null
+      : r.startDate > now
+        ? `opens ${formatDate(r.startDate)}`
+        : `closed ${formatDate(loggingClosesOn(r))}`;
+    const logAction = (label: string, href: string) =>
+      open ? { actionLabel: label, actionHref: `${href}?rotation=${r.id}` } : {};
     return {
       id: r.id,
       siteName: r.clinicalSite.name,
@@ -82,16 +95,20 @@ export async function getPlacementSummaries(studentId: string): Promise<Placemen
         {
           label: "Approved hours",
           done: requiredHours !== null ? hours >= requiredHours : hours > 0,
-          detail: requiredHours !== null ? `${hoursText(hours)} of ${hoursText(requiredHours)} hours` : `${hoursText(hours)} hours`,
-          actionLabel: "Log your hours →",
-          actionHref: "/student/timesheets",
+          detail: withNote(
+            requiredHours !== null ? `${hoursText(hours)} of ${hoursText(requiredHours)} hours` : `${hoursText(hours)} hours`,
+            closedNote
+          ),
+          ...logAction("Log your hours →", "/student/timesheets"),
         },
         {
           label: "Approved cases",
           done: requiredCases !== null ? cases >= requiredCases : cases > 0,
-          detail: requiredCases !== null ? `${cases} of ${requiredCases} cases` : `${cases} case${cases === 1 ? "" : "s"}`,
-          actionLabel: "Log a case →",
-          actionHref: "/student/log/new",
+          detail: withNote(
+            requiredCases !== null ? `${cases} of ${requiredCases} cases` : `${cases} case${cases === 1 ? "" : "s"}`,
+            closedNote
+          ),
+          ...logAction("Log a case →", "/student/log/new"),
         },
         {
           label: "Supervisor evaluation",

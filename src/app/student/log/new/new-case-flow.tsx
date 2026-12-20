@@ -53,11 +53,13 @@ export function NewCaseFlow({
   competencies,
   userId,
   extraLogFields = [],
+  initialRotationId,
 }: {
   rotations: Rotation[];
   competencies: Competency[];
   userId: string;
   extraLogFields?: ExtraLogField[];
+  initialRotationId?: string;
 }) {
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export function NewCaseFlow({
   const [isPending, setIsPending] = useState(false);
   const singleRotation = rotations.length === 1 ? rotations[0] : null;
 
-  const [selectedRotationId, setSelectedRotationId] = useState(singleRotation?.id ?? "");
+  const [selectedRotationId, setSelectedRotationId] = useState(singleRotation?.id ?? initialRotationId ?? "");
   // Overrides the server-loaded activeWardAssignment once the student
   // creates or ends one this session, without a full page reload.
   const [wardOverrides, setWardOverrides] = useState<Record<string, ActiveWardAssignment | null>>({});

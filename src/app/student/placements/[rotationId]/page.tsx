@@ -74,6 +74,22 @@ export default async function PlacementDetailPage({
           ))}
         </ul>
       </section>
+
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-6" style={{ border: `1px solid ${BORDER}` }}>
+        <div>
+          <h2 className="text-base font-bold" style={{ color: INK }}>Unit evaluations</h2>
+          <p className="mt-1 text-sm" style={{ color: TEXT_SECONDARY }}>
+            Ask the in-charge of each unit you work on to evaluate you and approve the cases you logged there.
+          </p>
+        </div>
+        <Link
+          href={`/student/unit-evaluations/new?rotation=${placement.id}`}
+          className="shrink-0 text-sm font-semibold"
+          style={{ color: ACCENT }}
+        >
+          Request an evaluation →
+        </Link>
+      </section>
     </div>
   );
 }

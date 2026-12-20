@@ -16,6 +16,7 @@ const NAV_ITEMS: PortalNavItem[] = [
   { href: "/student/compliance", label: "Required Documents", icon: "file" },
   { href: "/student/log/new", label: "Log a case", icon: "clipboard" },
   { href: "/student/logbook", label: "My Logbook", icon: "list" },
+  { href: "/student/unit-evaluations", label: "Unit Evaluations", icon: "inbox" },
   { href: "/student/timesheets", label: "Timesheets", icon: "clock" },
   { href: "/student/messages", label: "Messages", icon: "messages" },
 ];

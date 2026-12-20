@@ -226,6 +226,50 @@ export function logSubmittedEmailHtml({
   `;
 }
 
+// Sent to a unit's in-charge (no account needed) when a student asks for an
+// end-of-period evaluation, and again as a reminder.
+export function unitEvaluationRequestEmailHtml({
+  evaluatorName,
+  studentName,
+  unitName,
+  siteName,
+  periodLabel,
+  url,
+  expiresLabel,
+  isReminder,
+}: {
+  evaluatorName: string;
+  studentName: string;
+  unitName: string;
+  siteName: string;
+  periodLabel: string;
+  url: string;
+  expiresLabel: string;
+  isReminder: boolean;
+}): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+      <h2>${isReminder ? "Reminder: " : ""}Please evaluate ${escapeHtml(studentName)}</h2>
+      <p>Hi ${escapeHtml(evaluatorName)},</p>
+      <p>
+        ${escapeHtml(studentName)} worked on <strong>${escapeHtml(unitName)}</strong> at
+        ${escapeHtml(siteName)} (${escapeHtml(periodLabel)}) and has asked you for a short
+        end-of-period evaluation. It takes about 3 minutes, and you don't need an account or password.
+      </p>
+      <p>
+        <a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 18px;background:#5A3BF0;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">Evaluate ${escapeHtml(studentName)}</a>
+      </p>
+      <p style="font-size:0.85em;color:#6b7280;">
+        This link works once and expires on ${escapeHtml(expiresLabel)}. If the button doesn't work, copy this link:
+        ${escapeHtml(url)}
+      </p>
+      <p style="font-size:0.85em;color:#6b7280;">
+        If you didn't supervise this student, you can ignore this email.
+      </p>
+    </div>
+  `;
+}
+
 // Sent nightly to supervisors who have pending log entries awaiting review.
 export function supervisorDigestEmailHtml({
   supervisorName,
@@ -275,6 +319,41 @@ export function supportTicketEmailHtml({
         <a href="mailto:${escapeHtml(submitterEmail)}">${escapeHtml(submitterEmail)}</a>
       </p>
       <p style="white-space: pre-wrap;">${escapeHtml(description)}</p>
+    </div>
+  `;
+}
+
+// Sent to a student when the coordinator posts their placement from a bulk
+// placement batch.
+export function placementPostedEmailHtml({
+  studentName,
+  siteName,
+  dates,
+  supervisorName,
+  placementUrl,
+}: {
+  studentName: string;
+  siteName: string;
+  dates: string;
+  supervisorName: string;
+  placementUrl: string;
+}): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+      <h2>Your clinical placement</h2>
+      <p>Hi ${escapeHtml(studentName)},</p>
+      <p>You've been placed at <strong>${escapeHtml(siteName)}</strong>, ${escapeHtml(dates)}.</p>
+      <p>Your clinical supervisor is ${escapeHtml(supervisorName)}.</p>
+      <p>
+        Before you start, upload any required documents that are missing. From your first day you can log
+        your cases and hours in Praxxt.
+      </p>
+      <p>
+        <a href="${escapeHtml(placementUrl)}" style="display:inline-block;padding:8px 16px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">View your placement</a>
+      </p>
+      <p style="font-size:0.85em;color:#6b7280;">
+        If the button doesn't work, copy this link: ${escapeHtml(placementUrl)}
+      </p>
     </div>
   `;
 }

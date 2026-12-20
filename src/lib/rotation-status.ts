@@ -42,6 +42,11 @@ export function canLogAgainst(r: Dated, now: Date = new Date()): boolean {
   return t >= startOfDay(r.startDate) && t <= endOfDay(r.endDate) + LOGGING_GRACE_DAYS * DAY;
 }
 
+// The last day a student can still log against a rotation.
+export function loggingClosesOn(r: Dated): Date {
+  return new Date(startOfDay(r.endDate) + LOGGING_GRACE_DAYS * DAY);
+}
+
 // The same rule as a database filter, for listing the rotations a student
 // can log against.
 export function loggableRotationWhere(now: Date = new Date()): Prisma.RotationWhereInput {

@@ -6,11 +6,13 @@ import { parseExtraLogFields } from "@/lib/discipline-template";
 import { wardOptions } from "@/lib/ward";
 import { INK, TEXT_SECONDARY } from "../../dashboard-sections/colors";
 import { loggableRotationWhere } from "@/lib/rotation-status";
+import { NoActivePlacement } from "../../no-active-placement";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Log a case" };
 
-export default async function NewLogEntryPage() {
+export default async function NewLogEntryPage({ searchParams }: { searchParams: Promise<{ rotation?: string }> }) {
+  const { rotation: requestedRotationId } = await searchParams;
   const session = await requireRole("STUDENT");
   const studentProfile = await getStudentProfileByUserId(session.user.id);
   const extraLogFields = parseExtraLogFields(
@@ -67,17 +69,20 @@ export default async function NewLogEntryPage() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-xl font-bold" style={{ color: INK }}>Log a case</h1>
+        <p className="mt-1 text-sm" style={{ color: TEXT_SECONDARY }}>
+          Record a case you handled today. It goes to your supervisor to approve, and approved cases count toward your
+          placement.
+        </p>
       </div>
       {rotations.length === 0 ? (
-        <p className="text-sm" style={{ color: TEXT_SECONDARY }}>
-          You have no active rotation to log a case against.
-        </p>
+        <NoActivePlacement studentId={studentProfile.id} what="cases" />
       ) : (
         <NewCaseFlow
           rotations={rotationWardInfo}
           competencies={competencies}
           userId={session.user.id}
           extraLogFields={extraLogFields}
+          initialRotationId={rotationWardInfo.some((r) => r.id === requestedRotationId) ? requestedRotationId : undefined}
         />
       )}
     </div>

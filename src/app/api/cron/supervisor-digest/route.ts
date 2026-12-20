@@ -2,19 +2,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmail, supervisorDigestEmailHtml } from "@/lib/email";
 import { appBaseUrl } from "@/lib/app-url";
+import { cronAuthError } from "@/lib/cron";
 
-// Called nightly by Vercel Cron (see vercel.json). Sends a digest to every
+// Called daily by Vercel Cron (see vercel.json). Sends a digest to every
 // supervisor who has at least one log entry awaiting their review.
-// Protected by a shared secret — the cron job includes it in the Authorization
-// header so random callers can't trigger a mass email.
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-  }
+  const authError = cronAuthError(request);
+  if (authError) return authError;
 
   // Query pending entries and aggregate by supervisor in JS.
   const entries = await prisma.logEntry.findMany({

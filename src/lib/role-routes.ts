@@ -43,6 +43,12 @@ export function loginPageForRole(role: Role | undefined): string {
   return "/login";
 }
 
+// Signed one-time links (unit evaluations at /e/<token>) work for anyone,
+// signed in or not — the link itself is the credential, checked by the page.
+export function isSignedLinkPage(pathname: string): boolean {
+  return pathname.startsWith("/e/");
+}
+
 // Login pages besides /login that visitors without a session may open.
 export function isPublicAuthPage(pathname: string): boolean {
   return pathname === "/admin/login";
