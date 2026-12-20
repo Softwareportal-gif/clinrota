@@ -4,6 +4,7 @@ import { PortalShell, type PortalNavItem } from "@/components/portal-shell/porta
 const NAV_ITEMS: PortalNavItem[] = [
   { href: "/admin", label: "Schools", icon: "building", exact: true },
   { href: "/admin/schools/new", label: "New school", icon: "file" },
+  { href: "/admin/billing", label: "Billing", icon: "list" },
   { href: "/admin/tickets", label: "Support tickets", icon: "ticket" },
   { href: "/admin/anatomy", label: "Anatomy plans", icon: "target" },
   { href: "/help", label: "Help", icon: "help" },

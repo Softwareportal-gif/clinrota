@@ -98,23 +98,24 @@ enum NotificationChannel {
 // ─────────────────────────────────────────────────────────────────────────
 
 model Institution {
-  id        String   @id @default(uuid())
-  name      String
-  location  String?
+  id           String   @id @default(uuid())
+  name         String
+  location     String?
   // ISO 3166 country and ISO 4217 currency, for pricing and invoices.
-  country      String  @default("GH")
-  currency     String  @default("GHS")
+  country      String   @default("GH")
+  currency     String   @default("GHS")
   contactEmail String?
   contactPhone String?
   // Off when Praxxt suspends a school; its users can't sign in.
-  isActive     Boolean @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   programs      Program[]
   clinicalSites ClinicalSite[]
   users         User[]
   settings      InstitutionSettings?
+  invoices      Invoice[]
 }
 
 // Certificate and branding settings for an institution, managed by coordinators.
@@ -159,6 +160,7 @@ model Program {
   placementBatches      PlacementBatch[]
   scoringConfig         ScoringConfig?
   studentImportBatches  StudentImportBatch[]
+  invoiceLines          InvoiceLine[]
 
   @@index([institutionId])
   @@index([disciplineTemplateId])
@@ -459,6 +461,8 @@ model User {
   notifications         Notification[]
   auditLogs             AuditLog[]                @relation("AuditActor")
   placementBatches      PlacementBatch[]          @relation("PlacementBatchCreator")
+  invoicesCreated       Invoice[]                 @relation("InvoiceCreator")
+  invoicePayments       InvoicePayment[]          @relation("InvoicePaymentRecorder")
   studentImportBatches  StudentImportBatch[]
   supportTickets        SupportTicket[]
   conversations         ConversationParticipant[]
@@ -519,6 +523,7 @@ model StudentProfile {
   unitEvaluations       UnitEvaluationRequest[]
   placementProposals    PlacementProposal[]
   rotationScores        RotationScore[]
+  invoiceLines          InvoiceLineStudent[]
   rotationPreferences   RotationPreference[]
   preferenceSubmissions PreferenceSubmission[]
 
@@ -562,8 +567,8 @@ model SupervisorProfile {
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   rotations Rotation[]
 
-  wardEligibleSites WardSupervisorEligibility[]
-  wardAssignments   WardAssignment[]
+  wardEligibleSites  WardSupervisorEligibility[]
+  wardAssignments    WardAssignment[]
   placementProposals PlacementProposal[]
 
   @@index([userId])
@@ -1246,4 +1251,99 @@ model PlacementProposal {
 
   @@unique([batchId, studentId])
   @@index([batchId, clinicalSiteId])
+}
+
+// ── Billing ─────────────────────────────────────────────────────────────
+// Praxxt bills schools a yearly fee per signed-up student. Each invoice
+// covers a period and some of a school's programmes, so a department can be
+// billed on its own. Amounts are in minor units (pesewas, cents) of the
+// invoice's currency.
+
+enum InvoiceStatus {
+  DRAFT // being prepared; no number yet, not visible to the school
+  ISSUED
+  PAID
+  VOID
+}
+
+model Invoice {
+  id            String        @id @default(uuid())
+  // Given when issued: PRX-2027-0001.
+  number        String?       @unique
+  institutionId String
+  status        InvoiceStatus @default(DRAFT)
+  currency      String
+  billToName    String
+  billToEmail   String?
+  billToAddress String?
+  periodStart   DateTime
+  periodEnd     DateTime
+  issuedAt      DateTime?
+  dueDate       DateTime?
+  // Price per student, asked each time an invoice is generated.
+  unitPrice     Int
+  subtotal      Int
+  // [{ name, percent, amount }], each charged on the subtotal.
+  taxes         Json          @default("[]")
+  taxTotal      Int
+  total         Int
+  // Payment instructions and anything else printed on the invoice.
+  notes         String?       @db.Text
+  voidReason    String?
+  createdById   String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  institution Institution      @relation(fields: [institutionId], references: [id])
+  createdBy   User             @relation("InvoiceCreator", fields: [createdById], references: [id])
+  lines       InvoiceLine[]
+  payments    InvoicePayment[]
+
+  @@index([institutionId, status])
+}
+
+// One programme's students on an invoice.
+model InvoiceLine {
+  id          String @id @default(uuid())
+  invoiceId   String
+  programId   String
+  description String
+  quantity    Int
+  unitPrice   Int
+  amount      Int
+
+  invoice  Invoice              @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  program  Program              @relation(fields: [programId], references: [id])
+  students InvoiceLineStudent[]
+
+  @@index([invoiceId])
+}
+
+// The students a line charges for, so nobody is billed twice for the same period.
+model InvoiceLineStudent {
+  lineId    String
+  studentId String
+
+  line    InvoiceLine    @relation(fields: [lineId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([lineId, studentId])
+  @@index([studentId])
+}
+
+// Recorded by Praxxt by hand (bank transfer, mobile money, ...).
+model InvoicePayment {
+  id           String   @id @default(uuid())
+  invoiceId    String
+  amount       Int
+  paidOn       DateTime
+  method       String
+  reference    String?
+  recordedById String
+  createdAt    DateTime @default(now())
+
+  invoice    Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  recordedBy User    @relation("InvoicePaymentRecorder", fields: [recordedById], references: [id])
+
+  @@index([invoiceId])
 }

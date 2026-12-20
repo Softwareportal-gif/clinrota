@@ -7,6 +7,8 @@ import { countryName } from "@/lib/countries";
 import { ANATOMY_LEARNERS_INSTITUTION_ID, placeLine } from "@/lib/institutions";
 import { formatDate } from "@/lib/format-date";
 import { AdministratorsSection, ProgrammesSection } from "@/components/school/school-sections";
+import Link from "next/link";
+import { InvoiceList, INVOICE_ROW_SELECT, toInvoiceRow } from "@/components/billing/invoice-list";
 import { EditSchoolForm, SchoolStatusButton } from "../school-forms";
 
 export const metadata: Metadata = { title: "School" };
@@ -23,6 +25,11 @@ export default async function PraxxtSchoolPage({
   const flash = await searchParams;
   const school = await prisma.institution.findUnique({ where: { id: schoolId } });
   if (!school || school.id === ANATOMY_LEARNERS_INSTITUTION_ID) notFound();
+  const invoices = await prisma.invoice.findMany({
+    where: { institutionId: school.id },
+    select: INVOICE_ROW_SELECT,
+    orderBy: [{ issuedAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
+  });
   const createdProgram = flash.programCreated
     ? await prisma.program.findFirst({ where: { id: flash.programCreated, institutionId: school.id } })
     : null;
@@ -74,6 +81,16 @@ export default async function PraxxtSchoolPage({
 
         <AdministratorsSection schoolId={school.id} institutionId={school.id} />
         <ProgrammesSection schoolId={school.id} newProgramHref={`/admin/schools/${school.id}/programs/new`} />
+
+        <section>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-gray-900">Billing</h2>
+            <Link href={`/admin/schools/${school.id}/invoices/new`} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white">
+              Generate invoice
+            </Link>
+          </div>
+          <InvoiceList invoices={invoices.map(toInvoiceRow)} href={(id) => `/admin/invoices/${id}`} />
+        </section>
       </div>
     </main>
   );

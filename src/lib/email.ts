@@ -386,3 +386,32 @@ export function schoolAdminInviteEmailHtml({
     </div>
   `;
 }
+
+// Sent with the invoice PDF attached when Praxxt issues an invoice.
+export function invoiceEmailHtml({
+  billToName,
+  schoolName,
+  number,
+  total,
+  dueDate,
+}: {
+  billToName: string;
+  schoolName: string;
+  number: string;
+  total: string;
+  dueDate: string | null;
+}): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+      <h2>Invoice ${escapeHtml(number)}</h2>
+      <p>Dear ${escapeHtml(billToName)},</p>
+      <p>
+        Please find attached invoice ${escapeHtml(number)} for ${escapeHtml(schoolName)}'s Praxxt subscription,
+        for <strong>${escapeHtml(total)}</strong>${dueDate ? `, due by ${escapeHtml(dueDate)}` : ""}.
+        Payment details are on the invoice.
+      </p>
+      <p>Your school's administrators can also download it from Billing in their Praxxt account.</p>
+      <p>Thank you,<br/>The Praxxt team</p>
+    </div>
+  `;
+}
