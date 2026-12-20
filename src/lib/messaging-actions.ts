@@ -12,7 +12,7 @@ import { consume, LIMITS } from "@/lib/rate-limit";
 async function requireMessagingUser() {
   const session = await auth();
   const user = session?.user;
-  if (!user?.id || !user.role || user.role === "SUPER_ADMIN") redirect("/login");
+  if (!user?.id || !user.role || user.role === "SUPER_ADMIN" || user.role === "SCHOOL_ADMIN") redirect("/login");
   return { id: user.id, role: user.role };
 }
 

@@ -5,21 +5,21 @@ import { createProgram } from "./actions";
 
 type Template = { id: string; name: string; description: string | null };
 
-export function ProgramForm({ templates }: { templates: Template[] }) {
-  const [state, formAction, isPending] = useActionState(createProgram, undefined);
+export function ProgramForm({ templates, institutionId }: { templates: Template[]; institutionId: string | null }) {
+  const [state, formAction, isPending] = useActionState(createProgram.bind(null, institutionId), undefined);
 
   return (
     <form action={formAction} className="max-w-lg space-y-5">
       <div>
         <label htmlFor="name" className="block text-sm font-medium text-gray-700">
-          Program name
+          Programme name
         </label>
         <input
           id="name"
           name="name"
           type="text"
           required
-          placeholder="e.g. Physiotherapy Technician Diploma"
+          placeholder="e.g. Nursing, Midwifery, Physiotherapy"
           className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-base"
         />
       </div>
@@ -70,8 +70,8 @@ export function ProgramForm({ templates }: { templates: Template[] }) {
           Discipline template
         </legend>
         <p className="mt-1 text-xs text-gray-500">
-          Determines the supervisor evaluation rubric and any extra log fields this program
-          uses. Every program must have one — pick the generic fallback if nothing
+          Determines the supervisor evaluation rubric and any extra log fields this programme
+          uses. Every programme must have one — pick the generic fallback if nothing
           discipline-specific has been built yet.
         </p>
         <div className="mt-2 space-y-2">
@@ -97,7 +97,7 @@ export function ProgramForm({ templates }: { templates: Template[] }) {
         disabled={isPending}
         className="rounded-md bg-blue-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
       >
-        {isPending ? "Creating..." : "Create program"}
+        {isPending ? "Creating..." : "Create programme"}
       </button>
     </form>
   );

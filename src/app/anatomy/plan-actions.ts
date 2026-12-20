@@ -1,5 +1,6 @@
 "use server";
 
+import { ANATOMY_LEARNERS_INSTITUTION_ID } from "@/lib/institutions";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
@@ -12,7 +13,7 @@ import { appBaseUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/prisma";
 import { consume, LIMITS, requestIp } from "@/lib/rate-limit";
 
-const LEARNER_INSTITUTION = "anatomy-learners";
+const LEARNER_INSTITUTION = ANATOMY_LEARNERS_INSTITUTION_ID;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type SignUpState = { error?: string; values?: { name: string; email: string } } | undefined;

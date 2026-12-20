@@ -1,0 +1,177 @@
+"use server";
+
+import bcrypt from "bcryptjs";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { requireSchoolManager } from "@/lib/school-scope";
+import { appBaseUrl } from "@/lib/app-url";
+import { logAudit } from "@/lib/audit-log";
+import { coordinatorInviteEmailHtml, schoolAdminInviteEmailHtml, sendEmail } from "@/lib/email";
+
+export type InviteState = { ok: true; message: string } | { ok: false; error: string } | undefined;
+export type CreateProgramState = { error?: string } | undefined;
+
+const MIN_PASSWORD_LENGTH = 8;
+
+function readPerson(formData: FormData) {
+  return {
+    name: String(formData.get("name") ?? "").trim(),
+    email: String(formData.get("email") ?? "").trim().toLowerCase(),
+    password: String(formData.get("password") ?? ""),
+  };
+}
+
+function checkPerson({ name, email, password }: ReturnType<typeof readPerson>): string | null {
+  if (!name) return "Enter their full name.";
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email.";
+  if (password && password.length < MIN_PASSWORD_LENGTH) {
+    return `The temporary password needs at least ${MIN_PASSWORD_LENGTH} characters.`;
+  }
+  return null;
+}
+
+function inviteEmail(user: { name: string; email: string; role: string }, label: string) {
+  const loginUrl = `${appBaseUrl()}/login`;
+  return user.role === "SCHOOL_ADMIN"
+    ? { subject: "Welcome to Praxxt", html: schoolAdminInviteEmailHtml({ adminName: user.name, schoolName: label, loginUrl }) }
+    : { subject: "You've been added to Praxxt", html: coordinatorInviteEmailHtml({ coordinatorName: user.name, programName: label, loginUrl }) };
+}
+
+// Emails the sign-in invitation and marks the account INVITED when it goes.
+async function sendInvite(user: { id: string; name: string; email: string; role: string }, label: string) {
+  const { subject, html } = inviteEmail(user, label);
+  const result = await sendEmail({ to: user.email, subject, html });
+  if (result.ok) {
+    await prisma.user.updateMany({ where: { id: user.id, status: "IMPORTED" }, data: { status: "INVITED" } });
+  }
+  return result.ok;
+}
+
+function inviteMessage(name: string, emailed: boolean, hasPassword: boolean): InviteState {
+  if (emailed) return { ok: true, message: `${name} has been added and emailed an invitation.` };
+  return {
+    ok: true,
+    message: hasPassword
+      ? `${name} has been added. The invitation email couldn't be sent, so share the login page and their temporary password with them yourself.`
+      : `${name} has been added, but the invitation email couldn't be sent and they have no password yet. Use "Resend invitation" once email is working.`,
+  };
+}
+
+export async function createProgram(
+  institutionId: string | null,
+  _prev: CreateProgramState,
+  formData: FormData
+): Promise<CreateProgramState> {
+  const scope = await requireSchoolManager(institutionId);
+
+  const name = String(formData.get("name") ?? "").trim();
+  const degreeLevel = String(formData.get("degreeLevel") ?? "").trim();
+  const disciplineTemplateId = String(formData.get("disciplineTemplateId") ?? "");
+  const minCases = String(formData.get("defaultMinCases") ?? "").trim();
+  const minHours = String(formData.get("defaultMinHours") ?? "").trim();
+
+  if (!name) return { error: "Programme name is required." };
+  if (!disciplineTemplateId) return { error: "Select a discipline template." };
+  const template = await prisma.disciplineTemplate.findUnique({ where: { id: disciplineTemplateId } });
+  if (!template) return { error: "That discipline template no longer exists." };
+  const duplicate = await prisma.program.findFirst({
+    where: { institutionId: scope.institutionId, name: { equals: name, mode: "insensitive" } },
+  });
+  if (duplicate) return { error: "This school already has a programme with that name." };
+
+  const program = await prisma.program.create({
+    data: {
+      institutionId: scope.institutionId,
+      name,
+      degreeLevel: degreeLevel || null,
+      disciplineTemplateId,
+      defaultMinCases: minCases ? Number(minCases) : null,
+      defaultMinHours: minHours ? Number(minHours) : null,
+    },
+  });
+  await logAudit({ actorId: scope.userId, action: "PROGRAM_CREATED", entityType: "Program", entityId: program.id, afterData: { name } });
+  redirect(`${scope.homePath}?programCreated=${program.id}`);
+}
+
+// A programme can't run until it has a clinical coordinator: they bring in
+// its students and supervisors.
+export async function addCoordinator(programId: string, _prev: InviteState, formData: FormData): Promise<InviteState> {
+  const target = await prisma.program.findUnique({ where: { id: programId }, select: { institutionId: true } });
+  const scope = await requireSchoolManager(target?.institutionId);
+  const program = await prisma.program.findFirst({ where: { id: programId, institutionId: scope.institutionId } });
+  if (!program) return { ok: false, error: "That programme no longer exists." };
+
+  const person = readPerson(formData);
+  const problem = checkPerson(person);
+  if (problem) return { ok: false, error: problem };
+  if (await prisma.user.findUnique({ where: { email: person.email } })) {
+    return { ok: false, error: "That email is already in use by another account." };
+  }
+
+  const user = await prisma.user.create({
+    data: {
+      institutionId: scope.institutionId,
+      role: "COORDINATOR",
+      name: person.name,
+      email: person.email,
+      status: "IMPORTED",
+      passwordHash: person.password ? await bcrypt.hash(person.password, 10) : null,
+      coordinatorProfile: { create: { programId: program.id } },
+    },
+  });
+  await logAudit({ actorId: scope.userId, action: "COORDINATOR_ADDED", entityType: "User", entityId: user.id, afterData: { programId } });
+  const emailed = await sendInvite(user, program.name);
+  revalidatePath(scope.homePath);
+  return inviteMessage(person.name, emailed, !!person.password);
+}
+
+export async function addSchoolAdmin(
+  institutionId: string | null,
+  _prev: InviteState,
+  formData: FormData
+): Promise<InviteState> {
+  const scope = await requireSchoolManager(institutionId);
+  const school = await prisma.institution.findUniqueOrThrow({ where: { id: scope.institutionId } });
+
+  const person = readPerson(formData);
+  const problem = checkPerson(person);
+  if (problem) return { ok: false, error: problem };
+  if (await prisma.user.findUnique({ where: { email: person.email } })) {
+    return { ok: false, error: "That email is already in use by another account." };
+  }
+
+  const user = await prisma.user.create({
+    data: {
+      institutionId: school.id,
+      role: "SCHOOL_ADMIN",
+      name: person.name,
+      email: person.email,
+      status: "IMPORTED",
+      passwordHash: person.password ? await bcrypt.hash(person.password, 10) : null,
+    },
+  });
+  await logAudit({ actorId: scope.userId, action: "SCHOOL_ADMIN_ADDED", entityType: "User", entityId: user.id, afterData: { institutionId: school.id } });
+  const emailed = await sendInvite(user, school.name);
+  revalidatePath(scope.homePath);
+  return inviteMessage(person.name, emailed, !!person.password);
+}
+
+// For a coordinator or school administrator who hasn't signed in yet.
+export async function resendInvitation(userId: string): Promise<{ ok: boolean; message: string }> {
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { institution: true, coordinatorProfile: { include: { program: true } } },
+  });
+  const scope = await requireSchoolManager(target?.institutionId);
+  if (!target || target.institutionId !== scope.institutionId || !["COORDINATOR", "SCHOOL_ADMIN"].includes(target.role)) {
+    return { ok: false, message: "That person wasn't found." };
+  }
+  if (target.status === "ACTIVE") return { ok: false, message: `${target.name} has already signed in.` };
+  const label = target.role === "SCHOOL_ADMIN" ? target.institution.name : (target.coordinatorProfile?.program.name ?? target.institution.name);
+  const emailed = await sendInvite(target, label);
+  revalidatePath(scope.homePath);
+  return emailed
+    ? { ok: true, message: `Invitation sent to ${target.email}.` }
+    : { ok: false, message: "The email couldn't be sent. Check the email settings and try again." };
+}

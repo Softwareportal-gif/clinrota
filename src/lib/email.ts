@@ -357,3 +357,32 @@ export function placementPostedEmailHtml({
     </div>
   `;
 }
+
+// Sent to a school's administrator when Praxxt (or another administrator
+// of the school) adds them.
+export function schoolAdminInviteEmailHtml({
+  adminName,
+  schoolName,
+  loginUrl,
+}: {
+  adminName: string;
+  schoolName: string;
+  loginUrl: string;
+}): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+      <h2>Welcome to Praxxt</h2>
+      <p>Hi ${escapeHtml(adminName)},</p>
+      <p>
+        You're now the Praxxt administrator for ${escapeHtml(schoolName)}. From your account you add the
+        school's programmes (for example Nursing or Midwifery) and a clinical coordinator for each, who then
+        brings in the students.
+      </p>
+      <p>
+        To sign in, go to <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a> and use
+        "Email me a sign-in link" with this same email address — no password needed.
+      </p>
+      <p>See you there.</p>
+    </div>
+  `;
+}

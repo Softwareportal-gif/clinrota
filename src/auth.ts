@@ -5,6 +5,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { consume, ipFrom, isOverLimit, LIMITS, recordHit } from "@/lib/rate-limit";
+import { emailBlockReason } from "@/lib/account-access";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -43,8 +44,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         };
 
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findUnique({ where: { email }, include: { institution: { select: { isActive: true } } } });
         if (!user || !user.passwordHash || !user.isActive) return fail();
+        // A suspended school's users can't sign in; Praxxt staff aren't tied to one.
+        if (user.role !== "SUPER_ADMIN" && !user.institution.isActive) return fail();
 
         const passwordMatches = await bcrypt.compare(password, user.passwordHash);
         if (!passwordMatches) return fail();
@@ -65,7 +68,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     // Called before a sign-in link is emailed: caps how many links one
     // address can be sent, so the endpoint can't be used to flood an inbox.
+    // Also refuses deactivated accounts and suspended schools for the
+    // emailed link, which (unlike the password) has no check of its own.
     async signIn({ user, email }) {
+      if (user?.email && (await emailBlockReason(user.email))) return false;
       if (email?.verificationRequest) {
         const address = user?.email ?? "";
         if (address && !(await consume(`magic:email:${address.toLowerCase()}`, LIMITS.magicLinkEmail))) {

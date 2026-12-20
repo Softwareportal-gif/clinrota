@@ -13,7 +13,8 @@ const ROLE_LABEL: Record<Role, string> = {
   STUDENT: "Student",
   SUPERVISOR: "Supervisor",
   COORDINATOR: "Coordinator",
-  SUPER_ADMIN: "Administrator",
+  SUPER_ADMIN: "Praxxt",
+  SCHOOL_ADMIN: "School administrator",
   LEARNER: "Learner",
 };
 

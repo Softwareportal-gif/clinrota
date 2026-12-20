@@ -1,0 +1,120 @@
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { AddCoordinatorForm, AddSchoolAdminForm, ResendInvitationButton } from "./person-forms";
+
+const STATUS_LABEL = { IMPORTED: "Not invited", INVITED: "Invited, not signed in yet", ACTIVE: "Signed in" } as const;
+const STATUS_TONE = { IMPORTED: "text-red-600", INVITED: "text-amber-700", ACTIVE: "text-green-700" } as const;
+
+function PersonLine({
+  person,
+}: {
+  person: { id: string; name: string; email: string; status: keyof typeof STATUS_LABEL; isActive: boolean };
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <span className="font-medium text-gray-900">{person.name}</span>
+      <span className="text-gray-500">{person.email}</span>
+      <span className={`text-xs ${person.isActive ? STATUS_TONE[person.status] : "text-gray-400"}`}>
+        {person.isActive ? STATUS_LABEL[person.status] : "Deactivated"}
+      </span>
+      {person.isActive && person.status !== "ACTIVE" && <ResendInvitationButton userId={person.id} />}
+    </li>
+  );
+}
+
+// A school's programmes, each with its clinical coordinators and student
+// numbers.
+export async function ProgrammesSection({ schoolId, newProgramHref }: { schoolId: string; newProgramHref: string }) {
+  const programs = await prisma.program.findMany({
+    where: { institutionId: schoolId },
+    include: {
+      disciplineTemplate: { select: { name: true } },
+      coordinatorProfiles: {
+        include: { user: { select: { id: true, name: true, email: true, status: true, isActive: true } } },
+        orderBy: { user: { name: "asc" } },
+      },
+    },
+    orderBy: { name: "asc" },
+  });
+  const counts = await prisma.studentProfile.groupBy({
+    by: ["programId"],
+    where: { program: { institutionId: schoolId } },
+    _count: { _all: true },
+  });
+  const signedUp = await prisma.studentProfile.groupBy({
+    by: ["programId"],
+    where: { program: { institutionId: schoolId }, user: { status: "ACTIVE" } },
+    _count: { _all: true },
+  });
+  const total = new Map(counts.map((c) => [c.programId, c._count._all]));
+  const active = new Map(signedUp.map((c) => [c.programId, c._count._all]));
+
+  return (
+    <section>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-gray-900">Programmes</h2>
+        <Link href={newProgramHref} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white">
+          + New programme
+        </Link>
+      </div>
+      {programs.length === 0 ? (
+        <p className="rounded-md border border-dashed border-gray-300 bg-white px-4 py-6 text-center text-sm text-gray-500">
+          No programmes yet. Add one (for example Nursing or Midwifery), then add its clinical coordinator.
+        </p>
+      ) : (
+        <ul className="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+          {programs.map((p) => (
+            <li key={p.id} className="px-4 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-sm font-semibold text-gray-900">
+                  {p.name}
+                  {p.degreeLevel ? <span className="font-normal text-gray-500"> · {p.degreeLevel}</span> : null}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {total.get(p.id) ?? 0} student{(total.get(p.id) ?? 0) === 1 ? "" : "s"} · {active.get(p.id) ?? 0} signed in
+                </p>
+              </div>
+              <p className="text-xs text-gray-500">Discipline template: {p.disciplineTemplate.name}</p>
+              <p className="mt-2 text-xs font-medium uppercase tracking-wide text-gray-400">Clinical coordinators</p>
+              {p.coordinatorProfiles.length === 0 ? (
+                <p className="text-sm text-amber-700">None yet — add one so they can bring in the students.</p>
+              ) : (
+                <ul className="mt-1 space-y-1">
+                  {p.coordinatorProfiles.map((c) => (
+                    <PersonLine key={c.id} person={c.user} />
+                  ))}
+                </ul>
+              )}
+              <AddCoordinatorForm programId={p.id} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export async function AdministratorsSection({ schoolId, institutionId }: { schoolId: string; institutionId: string | null }) {
+  const admins = await prisma.user.findMany({
+    where: { institutionId: schoolId, role: "SCHOOL_ADMIN" },
+    select: { id: true, name: true, email: true, status: true, isActive: true },
+    orderBy: { name: "asc" },
+  });
+  return (
+    <section>
+      <h2 className="mb-3 text-sm font-semibold text-gray-900">School administrators</h2>
+      <div className="rounded-md border border-gray-200 bg-white px-4 py-3">
+        {admins.length === 0 ? (
+          <p className="text-sm text-amber-700">No administrator yet.</p>
+        ) : (
+          <ul className="space-y-1">
+            {admins.map((a) => (
+              <PersonLine key={a.id} person={a} />
+            ))}
+          </ul>
+        )}
+        <AddSchoolAdminForm institutionId={institutionId} />
+      </div>
+    </section>
+  );
+}

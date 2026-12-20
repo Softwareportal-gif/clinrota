@@ -1,5 +1,6 @@
 "use server";
 
+import { ANATOMY_LEARNERS_INSTITUTION_ID } from "@/lib/institutions";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/require-role";
@@ -69,7 +70,7 @@ export async function createTesterAccount(_prev: TesterState, formData: FormData
       name,
       email,
       role: "LEARNER",
-      institutionId: "anatomy-learners",
+      institutionId: ANATOMY_LEARNERS_INSTITUTION_ID,
       passwordHash: await bcrypt.hash(password, 10),
       anatomySubscription: { create: { plan: "INSTITUTION", startsAt: now, endsAt } },
     },

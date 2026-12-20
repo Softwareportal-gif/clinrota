@@ -229,6 +229,18 @@ async function main() {
     },
   });
 
+  // The demo school's own administrator (/school portal).
+  await prisma.user.create({
+    data: {
+      institutionId: institution.id,
+      role: Role.SCHOOL_ADMIN,
+      name: "Mrs. Abena Owusu",
+      email: "schooladmin@praxxt.demo",
+      passwordHash,
+      emailVerified: new Date(),
+    },
+  });
+
   const coordinatorUser = await prisma.user.create({
     data: {
       institutionId: institution.id,

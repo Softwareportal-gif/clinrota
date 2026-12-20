@@ -18,7 +18,8 @@ enum Role {
   STUDENT
   SUPERVISOR
   COORDINATOR
-  SUPER_ADMIN
+  SUPER_ADMIN // Praxxt staff: the /admin portal across every school
+  SCHOOL_ADMIN // a school's administrator: its programmes and clinical coordinators
   LEARNER // signed up for Praxxt Anatomy only
 }
 
@@ -100,6 +101,13 @@ model Institution {
   id        String   @id @default(uuid())
   name      String
   location  String?
+  // ISO 3166 country and ISO 4217 currency, for pricing and invoices.
+  country      String  @default("GH")
+  currency     String  @default("GHS")
+  contactEmail String?
+  contactPhone String?
+  // Off when Praxxt suspends a school; its users can't sign in.
+  isActive     Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
