@@ -47,7 +47,7 @@ export function UnitEvaluationCard({ item, detailed = false }: { item: UnitEvalu
           </p>
           {detailed && (
             <p className="text-xs text-gray-500">
-              {item.evaluatorEmail} · NMC PIN {item.evaluatorPin ?? "—"}
+              {item.evaluatorEmail} · Licence no. {item.evaluatorPin ?? "—"}
             </p>
           )}
         </div>

@@ -749,7 +749,7 @@ model UnitEvaluationRequest {
   completedAt       DateTime?
   evaluatorFullName String? // as the evaluator typed it
   evaluatorRank     String?
-  evaluatorPin      String? // NMC registration PIN
+  evaluatorPin      String? // professional licence number (NMC, AHPC, MDC, ...)
   ratings           Json? // { [itemKey]: 1-5 } — see UNIT_EVALUATION_ITEMS
   comments          String?   @db.Text
   submitIp          String?

@@ -51,7 +51,7 @@ export async function submitUnitEvaluation(
   const comments = text(formData, "comments", 4000);
   if (fullName.length < 2) return { error: "Enter your full name." };
   if (rank.length < 2) return { error: "Enter your rank or position." };
-  if (!/^[A-Za-z0-9][A-Za-z0-9 /-]{2,29}$/.test(pin)) return { error: "Enter your NMC PIN." };
+  if (!/^[A-Za-z0-9][A-Za-z0-9 /-]{2,29}$/.test(pin)) return { error: "Enter your professional licence number." };
   if (formData.get("attest") !== "on") return { error: "Tick the confirmation box to submit." };
 
   const ratings: Record<string, number> = {};

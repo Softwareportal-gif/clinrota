@@ -128,7 +128,7 @@ export function averageRating(ratings: UnitEvaluationRatings): number | null {
 // None of them blocks the evaluation — they are signals, not proof.
 export const FLAG_LABELS: Record<string, string> = {
   SAME_DEVICE_AS_STUDENT: "Submitted from the same device and network the student used to send the request",
-  PIN_USED_BY_OTHER_EMAIL: "This NMC PIN was given by an evaluator with a different email",
+  PIN_USED_BY_OTHER_EMAIL: "This licence number was given by an evaluator with a different email",
   NAME_DIFFERS: "The evaluator's name doesn't match the name the student entered",
 };
 

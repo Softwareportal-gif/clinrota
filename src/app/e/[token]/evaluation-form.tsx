@@ -327,16 +327,17 @@ export function UnitEvaluationForm({
               name="rank"
               required
               maxLength={100}
-              placeholder="e.g. Senior Nursing Officer, Ward In-charge"
+              placeholder="e.g. Ward In-charge, Senior Medical Officer, Senior Physiotherapist"
               value={rank}
               onChange={(e) => setRank(e.target.value)}
               className={input}
             />
           </label>
           <label className="block text-sm font-medium text-[#17153B]">
-            NMC PIN
+            Professional licence number
             <input
               name="pin"
+              placeholder="e.g. NMC PIN, AHPC, MDC or Pharmacy Council number"
               required
               maxLength={30}
               autoComplete="off"
