@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/require-role";
 import { getStudentProfileByUserId } from "@/lib/student";
 import { getPlacementSummaries } from "@/lib/placement-summary";
+import { prisma } from "@/lib/prisma";
 import { BackLink } from "@/components/back-link";
 import { formatDateRange } from "@/lib/format-date";
 import { INK, ACCENT, TEXT_SECONDARY, BORDER, STATUS_GREEN, STATUS_AMBER } from "../../dashboard-sections/colors";
@@ -23,6 +24,10 @@ export default async function PlacementDetailPage({
   if (!placement) notFound();
 
   const doneCount = placement.checklist.filter((c) => c.done).length;
+  const letter = await prisma.placementLetterStudent.findUnique({
+    where: { rotationId: placement.id },
+    select: { letter: { select: { reference: true } } },
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,6 +41,26 @@ export default async function PlacementDetailPage({
           {formatDateRange(placement.startDate, placement.endDate)} · Supervisor: {placement.supervisorName}
         </p>
       </div>
+
+      {letter && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-6" style={{ border: `1px solid ${BORDER}` }}>
+          <div>
+            <h2 className="text-base font-bold" style={{ color: INK }}>Placement letter</h2>
+            <p className="mt-1 text-sm" style={{ color: TEXT_SECONDARY }}>
+              Ref {letter.letter.reference}. Print it and take it with you on your first day.
+            </p>
+          </div>
+          <a
+            href={`/student/letters/${placement.id}/pdf`}
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 text-sm font-semibold"
+            style={{ color: ACCENT }}
+          >
+            Download my letter (PDF) →
+          </a>
+        </section>
+      )}
 
       <section className="rounded-2xl bg-white p-6" style={{ border: `1px solid ${BORDER}` }}>
         <div className="flex items-center justify-between">

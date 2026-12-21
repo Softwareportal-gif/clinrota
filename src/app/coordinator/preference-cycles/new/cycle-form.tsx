@@ -10,7 +10,7 @@ export function CycleForm({ cohorts }: { cohorts: { id: string; label: string }[
     <form action={formAction} className="max-w-lg space-y-5">
       <div>
         <label htmlFor="cohortId" className="block text-sm font-medium text-gray-700">
-          Cohort
+          Level
         </label>
         <select
           id="cohortId"
@@ -20,7 +20,7 @@ export function CycleForm({ cohorts }: { cohorts: { id: string; label: string }[
           className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-base"
         >
           <option value="" disabled>
-            Select a cohort
+            Choose a level
           </option>
           {cohorts.map((c) => (
             <option key={c.id} value={c.id}>
@@ -33,7 +33,7 @@ export function CycleForm({ cohorts }: { cohorts: { id: string; label: string }[
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label htmlFor="minSelections" className="block text-sm font-medium text-gray-700">
-            Minimum sites to rank
+            Minimum hospitals to rank
           </label>
           <input
             id="minSelections"
@@ -47,7 +47,7 @@ export function CycleForm({ cohorts }: { cohorts: { id: string; label: string }[
         </div>
         <div>
           <label htmlFor="maxSelections" className="block text-sm font-medium text-gray-700">
-            Maximum sites to rank
+            Maximum hospitals to rank
           </label>
           <input
             id="maxSelections"
@@ -61,9 +61,24 @@ export function CycleForm({ cohorts }: { cohorts: { id: string; label: string }[
         </div>
       </div>
 
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="placementStart" className="block text-sm font-medium text-gray-700">
+            Placement starts
+          </label>
+          <input id="placementStart" name="placementStart" type="date" required className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-base" />
+        </div>
+        <div>
+          <label htmlFor="placementEnd" className="block text-sm font-medium text-gray-700">
+            Placement ends
+          </label>
+          <input id="placementEnd" name="placementEnd" type="date" required className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-base" />
+        </div>
+      </div>
+
       <div>
         <label htmlFor="submissionDeadline" className="block text-sm font-medium text-gray-700">
-          Submission deadline
+          Deadline for students&apos; choices
         </label>
         <input
           id="submissionDeadline"
@@ -74,6 +89,11 @@ export function CycleForm({ cohorts }: { cohorts: { id: string; label: string }[
         />
       </div>
 
+      <label className="flex items-start gap-2 text-sm text-gray-700">
+        <input type="checkbox" name="notify" defaultChecked className="mt-0.5" />
+        <span>Email and notify the students in this level now</span>
+      </label>
+
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
 
       <button
@@ -81,7 +101,7 @@ export function CycleForm({ cohorts }: { cohorts: { id: string; label: string }[
         disabled={isPending}
         className="rounded-md bg-blue-600 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
       >
-        {isPending ? "Creating..." : "Open preference cycle"}
+        {isPending ? "Opening..." : "Open placement period"}
       </button>
     </form>
   );

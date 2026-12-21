@@ -10,6 +10,7 @@ import { logAudit } from "@/lib/audit-log";
 import { statusForNewRotation, rotationPhase } from "@/lib/rotation-status";
 import { sendEmail, escapeHtml } from "@/lib/email";
 import { SupervisorCertificateDocument, type CertificateData } from "./SupervisorCertificateDocument";
+import { createPlacementLetter, emailSupervisorCopy, unletteredGroupFor } from "@/lib/placement-letter-server";
 
 export type RotationEditState = { error?: string; done?: string } | undefined;
 
@@ -264,4 +265,25 @@ export async function sendSupervisorCertificate(rotationId: string): Promise<Cer
   });
 
   return { done: `Certificate sent to ${supervisorEmail}.` };
+}
+
+// A placement letter for a placement made one at a time, covering every
+// placement without a letter that shares its hospital, supervisor and dates.
+export async function createLetterForRotation(rotationId: string): Promise<{ error?: string }> {
+  const session = await requireRole("COORDINATOR");
+  const coordinatorProfile = await getCoordinatorProfileByUserId(session.user.id);
+  const group = await unletteredGroupFor(rotationId, coordinatorProfile.programId);
+  if (!group.includes(rotationId)) return { error: "This placement already has a letter, or was cancelled." };
+  const made = await createPlacementLetter(coordinatorProfile.id, group);
+  if ("error" in made) return { error: made.error };
+  await logAudit({
+    actorId: session.user.id,
+    action: "PLACEMENT_LETTER_CREATED",
+    entityType: "PlacementLetter",
+    entityId: made.letterId,
+    afterData: { rotations: group.length },
+  });
+  const emailed = await emailSupervisorCopy(made.letterId);
+  revalidatePath(`/coordinator/rotations/${rotationId}`);
+  return emailed ? {} : { error: "The letter was made, but the supervisor's email couldn't be sent." };
 }

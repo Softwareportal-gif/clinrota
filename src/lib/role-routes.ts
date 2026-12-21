@@ -44,10 +44,12 @@ export function loginPageForRole(role: Role | undefined): string {
   return "/login";
 }
 
-// Signed one-time links (unit evaluations at /e/<token>) work for anyone,
-// signed in or not — the link itself is the credential, checked by the page.
+// Pages anyone may open, signed in or not: signed one-time links (unit
+// evaluations at /e/<token>, where the link itself is the credential,
+// checked by the page) and /verify, where a hospital checks a placement
+// letter's code.
 export function isSignedLinkPage(pathname: string): boolean {
-  return pathname.startsWith("/e/");
+  return pathname.startsWith("/e/") || pathname === "/verify" || pathname.startsWith("/verify/");
 }
 
 // Login pages besides /login that visitors without a session may open.

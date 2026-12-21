@@ -157,10 +157,10 @@ export function GroupCard({
       setConfirming(false);
       // The card disappears once its hospital is fully posted, so the result
       // is also shown at the top of the page.
-      router.replace(`?posted=${r.posted}&emailFailed=${r.emailFailed ?? 0}`, { scroll: false });
+      router.replace(`?posted=${r.posted}&emailFailed=${r.emailFailed ?? 0}&letters=${r.letters ?? 0}&letterEmailFailed=${r.letterEmailFailed ?? 0}`, { scroll: false });
       setMessage({
         tone: "ok",
-        text: `Posted ${r.posted} placement${r.posted === 1 ? "" : "s"}.${r.emailFailed ? ` ${r.emailFailed} email${r.emailFailed === 1 ? "" : "s"} couldn't be sent; those students still see it in Praxxt.` : " Students have been emailed."}`,
+        text: `Posted ${r.posted} placement${r.posted === 1 ? "" : "s"}.${r.emailFailed ? ` ${r.emailFailed} email${r.emailFailed === 1 ? "" : "s"} couldn't be sent; those students still see it in Praxxt.` : " Students have been emailed."}${r.letters ? ` ${r.letters === 1 ? "A placement letter was" : `${r.letters} placement letters were`} made${r.letterEmailFailed ? ", but the supervisor's copy couldn't be emailed; download it below" : " and the supervisor emailed their copy"}.` : ""}${r.letterProblem ? ` Letter not made: ${r.letterProblem}` : ""}`,
       });
     } else {
       setMessage(null);

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/require-role";
 import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
+import { cleanReferencePrefix } from "@/lib/placement-letter";
 
 export type SettingsState = { error?: string; done?: string } | undefined;
 
@@ -63,4 +64,57 @@ export async function saveInstitutionSettings(_prev: SettingsState, formData: Fo
 
   revalidatePath("/coordinator/settings");
   return { done: "Settings saved." };
+}
+
+const MAX_SIGNATURE_BYTES = 1024 * 1024; // 1MB
+
+const letterSchema = z.object({
+  letterTitle: z.string().trim().max(120),
+  phone: z.string().trim().max(40),
+  letterRefPrefix: z.string().max(40),
+});
+
+// The coordinator's own details for the placement letters they sign, and
+// the programme's reference prefix.
+export async function saveLetterSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  const session = await requireRole("COORDINATOR");
+  const coordinatorProfile = await getCoordinatorProfileByUserId(session.user.id);
+
+  const parsed = letterSchema.safeParse({
+    letterTitle: String(formData.get("letterTitle") ?? ""),
+    phone: String(formData.get("phone") ?? ""),
+    letterRefPrefix: String(formData.get("letterRefPrefix") ?? ""),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+
+  let prefix: string | null = null;
+  if (parsed.data.letterRefPrefix.trim()) {
+    prefix = cleanReferencePrefix(parsed.data.letterRefPrefix);
+    if (!prefix) return { error: "Use letters and numbers for the reference prefix, separated by /, e.g. ACHS/NUR." };
+  }
+
+  let signatureDataUrl: string | null | undefined;
+  if (formData.get("removeSignature") === "on") signatureDataUrl = null;
+  const file = formData.get("signature") as File | null;
+  if (file && file.size > 0) {
+    if (file.size > MAX_SIGNATURE_BYTES) return { error: "The signature image must be under 1 MB." };
+    const mime = file.type.toLowerCase() === "image/jpg" ? "image/jpeg" : file.type.toLowerCase();
+    if (mime !== "image/png" && mime !== "image/jpeg") return { error: "The signature must be a PNG or JPG." };
+    signatureDataUrl = `data:${mime};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
+  }
+
+  await prisma.$transaction([
+    prisma.coordinatorProfile.update({
+      where: { id: coordinatorProfile.id },
+      data: {
+        letterTitle: parsed.data.letterTitle || null,
+        phone: parsed.data.phone || null,
+        ...(signatureDataUrl !== undefined && { signatureDataUrl }),
+      },
+    }),
+    prisma.program.update({ where: { id: coordinatorProfile.programId }, data: { letterRefPrefix: prefix } }),
+  ]);
+
+  revalidatePath("/coordinator/settings");
+  return { done: "Letter details saved." };
 }

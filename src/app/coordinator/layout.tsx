@@ -18,9 +18,9 @@ const NAV_ITEMS: PortalNavItem[] = [
   { href: "/coordinator/compliance", label: "Compliance", icon: "shield" },
   { href: "/coordinator/document-types", label: "Required documents", icon: "file" },
   { href: "/coordinator/sites", label: "Clinical sites", icon: "building" },
-  { href: "/coordinator/preference-cycles/new", label: "Preference cycle", icon: "list" },
+  { href: "/coordinator/preference-cycles", label: "Clinical placement", icon: "list" },
   { href: "/coordinator/scoring-settings", label: "Scoring settings", icon: "sliders" },
-  { href: "/coordinator/settings", label: "Institution settings", icon: "settings" },
+  { href: "/coordinator/settings", label: "Settings & letters", icon: "settings" },
   { href: "/help", label: "Help", icon: "help" },
 ];
 

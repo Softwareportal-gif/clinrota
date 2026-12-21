@@ -161,6 +161,9 @@ model Program {
   scoringConfig         ScoringConfig?
   studentImportBatches  StudentImportBatch[]
   invoiceLines          InvoiceLine[]
+  placementLetters      PlacementLetter[]
+  // e.g. "ACHS/NUR"; placement letter references start with it.
+  letterRefPrefix       String?
 
   @@index([institutionId])
   @@index([disciplineTemplateId])
@@ -240,6 +243,10 @@ model Cohort {
 model PreferenceCycle {
   id                 String    @id @default(uuid())
   cohortId           String
+  // The clinical placement the choices are for. Set when the coordinator
+  // opens a placement period; older cycles have none.
+  placementStart     DateTime?
+  placementEnd       DateTime?
   minSelections      Int
   maxSelections      Int
   submissionDeadline DateTime
@@ -254,6 +261,7 @@ model PreferenceCycle {
   cohort      Cohort                 @relation(fields: [cohortId], references: [id], onDelete: Cascade)
   preferences RotationPreference[]
   submissions PreferenceSubmission[]
+  batches     PlacementBatch[]
 
   @@index([cohortId])
 }
@@ -367,6 +375,7 @@ model ClinicalSite {
 
   wardSupervisorEligibilities WardSupervisorEligibility[]
   rotationPreferences         RotationPreference[]
+  placementLetters            PlacementLetter[]
   placementProposals          PlacementProposal[]
 
   @@index([institutionId])
@@ -570,17 +579,24 @@ model SupervisorProfile {
   wardEligibleSites  WardSupervisorEligibility[]
   wardAssignments    WardAssignment[]
   placementProposals PlacementProposal[]
+  placementLetters   PlacementLetter[]
 
   @@index([userId])
 }
 
 model CoordinatorProfile {
-  id        String @id @default(uuid())
-  userId    String @unique
-  programId String
+  id               String  @id @default(uuid())
+  userId           String  @unique
+  programId        String
+  // Printed on the placement letters this coordinator signs.
+  letterTitle      String?
+  phone            String?
+  // PNG/JPG as a data URI, like the school logo.
+  signatureDataUrl String? @db.Text
 
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  program Program @relation(fields: [programId], references: [id])
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  program Program           @relation(fields: [programId], references: [id])
+  letters PlacementLetter[]
 
   @@index([programId])
 }
@@ -645,12 +661,13 @@ model Rotation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  student        StudentProfile    @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  program        Program           @relation(fields: [programId], references: [id])
-  cohort         Cohort?           @relation(fields: [cohortId], references: [id])
-  clinicalSite   ClinicalSite      @relation(fields: [clinicalSiteId], references: [id])
-  siteDepartment SiteDepartment?   @relation(fields: [siteDepartmentId], references: [id])
-  supervisor     SupervisorProfile @relation(fields: [supervisorId], references: [id])
+  student                StudentProfile          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  program                Program                 @relation(fields: [programId], references: [id])
+  cohort                 Cohort?                 @relation(fields: [cohortId], references: [id])
+  clinicalSite           ClinicalSite            @relation(fields: [clinicalSiteId], references: [id])
+  placementLetterStudent PlacementLetterStudent?
+  siteDepartment         SiteDepartment?         @relation(fields: [siteDepartmentId], references: [id])
+  supervisor             SupervisorProfile       @relation(fields: [supervisorId], references: [id])
 
   logEntries            LogEntry[]
   timesheetEntries      TimesheetEntry[]
@@ -1200,23 +1217,26 @@ enum PlacementChoiceSource {
 }
 
 model PlacementBatch {
-  id          String   @id @default(uuid())
-  programId   String
-  cohortId    String?
-  createdById String
-  fileName    String
-  startDate   DateTime
-  endDate     DateTime
+  id                String   @id @default(uuid())
+  programId         String
+  cohortId          String?
+  // Set when the batch was proposed from a placement period.
+  preferenceCycleId String?
+  createdById       String
+  fileName          String
+  startDate         DateTime
+  endDate           DateTime
   // Rows that couldn't be used (unknown student, duplicate, ...), kept so
   // the review page can show them: [{ row, value, reason }].
-  skippedRows Json     @default("[]")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  skippedRows       Json     @default("[]")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  program   Program             @relation(fields: [programId], references: [id], onDelete: Cascade)
-  cohort    Cohort?             @relation(fields: [cohortId], references: [id], onDelete: SetNull)
-  createdBy User                @relation("PlacementBatchCreator", fields: [createdById], references: [id])
-  proposals PlacementProposal[]
+  program         Program             @relation(fields: [programId], references: [id], onDelete: Cascade)
+  cohort          Cohort?             @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+  createdBy       User                @relation("PlacementBatchCreator", fields: [createdById], references: [id])
+  preferenceCycle PreferenceCycle?    @relation(fields: [preferenceCycleId], references: [id], onDelete: SetNull)
+  proposals       PlacementProposal[]
 
   @@index([programId, createdAt])
 }
@@ -1346,4 +1366,48 @@ model InvoicePayment {
   recordedBy User    @relation("InvoicePaymentRecorder", fields: [recordedById], references: [id])
 
   @@index([invoiceId])
+}
+
+// ── Placement letters ───────────────────────────────────────────────────
+// One letter introduces a group of students going to the same hospital on
+// the same dates under the same supervisor. Copies (hospital, supervisor,
+// each student's with their own row highlighted) are rendered from it.
+// Signatory details are copied in when it's made, so a letter never
+// changes after it is issued.
+model PlacementLetter {
+  id               String   @id @default(uuid())
+  programId        String
+  clinicalSiteId   String
+  supervisorId     String
+  startDate        DateTime
+  endDate          DateTime
+  // ACHS/NUR/CP/2027/014
+  reference        String   @unique
+  // PX-7K3M-Q9DZ: typed or scanned at /verify to check the letter is genuine.
+  verifyCode       String   @unique
+  issuedById       String
+  signatoryName    String
+  signatoryTitle   String
+  signatoryPhone   String?
+  signatoryEmail   String
+  signatureDataUrl String?  @db.Text
+  createdAt        DateTime @default(now())
+
+  program      Program                  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  clinicalSite ClinicalSite             @relation(fields: [clinicalSiteId], references: [id])
+  supervisor   SupervisorProfile        @relation(fields: [supervisorId], references: [id])
+  issuedBy     CoordinatorProfile       @relation(fields: [issuedById], references: [id])
+  students     PlacementLetterStudent[]
+
+  @@index([programId, createdAt])
+}
+
+model PlacementLetterStudent {
+  letterId   String
+  rotationId String @unique
+
+  letter   PlacementLetter @relation(fields: [letterId], references: [id], onDelete: Cascade)
+  rotation Rotation        @relation(fields: [rotationId], references: [id], onDelete: Cascade)
+
+  @@id([letterId, rotationId])
 }

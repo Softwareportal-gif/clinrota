@@ -3,10 +3,16 @@ import { requireRole } from "@/lib/require-role";
 import { getSupervisorProfileByUserId } from "@/lib/supervisor";
 import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
+import { formatDateRange } from "@/lib/format-date";
 import { PendingReviewList } from "./pending-review-list";
 import type { Metadata } from "next";
 
 // The layout's "%s · Praxxt" template only reaches child pages, not this one.
+// Outside the component, as react-hooks/purity flags Date.now() inside it.
+function lettersSince(): Date {
+  return new Date(Date.now() - 30 * 86_400_000);
+}
+
 export const metadata: Metadata = { title: "Pending review · Praxxt" };
 
 export default async function SupervisorDashboard() {
@@ -43,6 +49,12 @@ export default async function SupervisorDashboard() {
     where: { rotationId: { in: activeRotations.map((r) => r.id) } },
   });
   const evaluationByRotation = new Map(evaluations.map((e) => [e.rotationId, e]));
+  // Letters for groups still to come or under way.
+  const letters = await prisma.placementLetter.findMany({
+    where: { supervisorId: supervisorProfile.id, endDate: { gte: lettersSince() } },
+    include: { clinicalSite: { select: { name: true } }, program: { select: { name: true } }, _count: { select: { students: true } } },
+    orderBy: { startDate: "asc" },
+  });
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -110,6 +122,34 @@ export default async function SupervisorDashboard() {
             </ul>
           )}
         </div>
+
+        {letters.length > 0 && (
+          <div>
+            <h2 className="mb-3 mt-8 text-sm font-semibold text-gray-700">Placement letters</h2>
+            <ul className="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+              {letters.map((l) => (
+                <li key={l.id} className="flex items-center justify-between gap-4 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-gray-900">
+                      {l._count.students} {l.program.name} student{l._count.students === 1 ? "" : "s"} · {l.clinicalSite.name}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {formatDateRange(l.startDate, l.endDate)} · Ref {l.reference}
+                    </p>
+                  </div>
+                  <a
+                    href={`/supervisor/letters/${l.id}/pdf`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 text-xs font-medium text-blue-600 hover:underline"
+                  >
+                    Letter (PDF)
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </main>
   );

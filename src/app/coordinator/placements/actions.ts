@@ -26,6 +26,7 @@ import {
   type SheetStudentRow,
 } from "@/lib/placement-allocation";
 import { defaultSupervisors, sitePlaces } from "@/lib/placement-server";
+import { createPlacementLetter, emailSupervisorCopy } from "@/lib/placement-letter-server";
 import type { PlacementChoiceSource } from "@/generated/prisma/client";
 
 export type BatchFormState = { error?: string } | undefined;
@@ -67,6 +68,13 @@ export async function createPlacementBatch(_prev: BatchFormState, formData: Form
 
   const cohort = cohortId ? await prisma.cohort.findFirst({ where: { id: cohortId, programId } }) : null;
   if (cohortId && !cohort) return { error: "That level wasn't found." };
+
+  // Proposed from a placement period: its level, and only its choices.
+  const preferenceCycleId = String(formData.get("preferenceCycleId") ?? "") || null;
+  const cycle = preferenceCycleId
+    ? await prisma.preferenceCycle.findFirst({ where: { id: preferenceCycleId, cohortId: cohort?.id ?? "", cohort: { programId } } })
+    : null;
+  if (preferenceCycleId && !cycle) return { error: "That placement period wasn't found." };
 
   const programStudents = await prisma.studentProfile.findMany({
     where: { programId },
@@ -174,7 +182,7 @@ export async function createPlacementBatch(_prev: BatchFormState, formData: Form
   // submission time sets their priority, whichever source their choices
   // come from.
   const submissions = await prisma.preferenceSubmission.findMany({
-    where: { studentId: { in: [...picked.keys()] } },
+    where: { studentId: { in: [...picked.keys()] }, ...(cycle ? { cycleId: cycle.id } : {}) },
     include: { cycle: { select: { createdAt: true } } },
   });
   const latestSubmission = new Map<string, (typeof submissions)[number]>();
@@ -212,6 +220,7 @@ export async function createPlacementBatch(_prev: BatchFormState, formData: Form
       data: {
         programId,
         cohortId: cohort?.id ?? null,
+        preferenceCycleId: cycle?.id ?? null,
         createdById: session.user.id,
         fileName,
         startDate,
@@ -315,7 +324,15 @@ export async function setGroupSupervisor(
   return {};
 }
 
-export type PostResult = { error?: string; posted?: number; emailFailed?: number; needsAcknowledgement?: boolean };
+export type PostResult = {
+  error?: string;
+  posted?: number;
+  emailFailed?: number;
+  letters?: number;
+  letterEmailFailed?: number;
+  letterProblem?: string;
+  needsAcknowledgement?: boolean;
+};
 
 // Posts one hospital's proposals (or a single one): creates each student's
 // rotation, then emails and notifies them. Posting is final; a posted
@@ -466,7 +483,27 @@ export async function postProposals(
     if (!result.ok) emailFailed++;
   }
 
+  // One placement letter per supervisor posted here (normally the whole
+  // group), its supervisor emailed their copy. A letter that fails leaves
+  // the placements posted; it can be made from the placement page.
+  const bySupervisor = new Map<string, string[]>();
+  for (const { proposal, rotationId } of posted) {
+    bySupervisor.set(proposal.supervisorId!, [...(bySupervisor.get(proposal.supervisorId!) ?? []), rotationId]);
+  }
+  let letters = 0;
+  let letterEmailFailed = 0;
+  let letterProblem: string | undefined;
+  for (const rotationIds of bySupervisor.values()) {
+    const made = await createPlacementLetter(profile.id, rotationIds);
+    if ("error" in made) {
+      letterProblem = made.error;
+      continue;
+    }
+    letters++;
+    if (!(await emailSupervisorCopy(made.letterId))) letterEmailFailed++;
+  }
+
   revalidatePath(`/coordinator/placements/${batchId}`);
   revalidatePath("/coordinator");
-  return { posted: posted.length, emailFailed };
+  return { posted: posted.length, emailFailed, letters, letterEmailFailed, letterProblem };
 }

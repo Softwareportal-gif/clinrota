@@ -415,3 +415,79 @@ export function invoiceEmailHtml({
     </div>
   `;
 }
+
+// Sent to a clinical supervisor with their copy of a placement letter.
+export function supervisorLetterEmailHtml({
+  supervisorName,
+  schoolName,
+  programName,
+  siteName,
+  dates,
+  studentNames,
+  coordinatorName,
+  loginUrl,
+}: {
+  supervisorName: string;
+  schoolName: string;
+  programName: string;
+  siteName: string;
+  dates: string;
+  studentNames: string[];
+  coordinatorName: string;
+  loginUrl: string;
+}): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto;">
+      <h2>Students placed with you</h2>
+      <p>Dear ${escapeHtml(supervisorName)},</p>
+      <p>
+        ${escapeHtml(schoolName)} has placed the following ${escapeHtml(programName)} student${studentNames.length === 1 ? "" : "s"}
+        with you at ${escapeHtml(siteName)}, ${escapeHtml(dates)}:
+      </p>
+      <ul>${studentNames.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>
+      <p>Your copy of the placement letter is attached.</p>
+      <p>
+        You'll approve their cases and hours, and complete their end-of-placement evaluation, on Praxxt:
+        <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a>.
+      </p>
+      <p>Thank you,<br/>${escapeHtml(coordinatorName)}<br/>${escapeHtml(schoolName)}</p>
+    </div>
+  `;
+}
+
+// Sent to each student when a coordinator opens a clinical placement period.
+export function placementPeriodOpenEmailHtml({
+  studentName,
+  programName,
+  placementDates,
+  deadline,
+  minSelections,
+  maxSelections,
+  preferencesUrl,
+}: {
+  studentName: string;
+  programName: string;
+  placementDates: string;
+  deadline: string;
+  minSelections: number;
+  maxSelections: number;
+  preferencesUrl: string;
+}): string {
+  const range = minSelections === maxSelections ? `${minSelections}` : `${minSelections} to ${maxSelections}`;
+  return `
+    <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto;">
+      <h2>Choose your clinical placement</h2>
+      <p>Hi ${escapeHtml(studentName)},</p>
+      <p>
+        Clinical placement for ${escapeHtml(programName)} runs <strong>${escapeHtml(placementDates)}</strong>.
+        Rank ${range} hospitals you'd like to be placed at, in order of preference, by <strong>${escapeHtml(deadline)}</strong>.
+      </p>
+      <p>
+        <a href="${escapeHtml(preferencesUrl)}" style="display:inline-block;background:#5A3BF0;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;">
+          Choose my hospitals
+        </a>
+      </p>
+      <p style="color:#666;font-size:13px;">Places are limited at each hospital. Choices submitted earlier are considered first when a hospital fills up.</p>
+    </div>
+  `;
+}

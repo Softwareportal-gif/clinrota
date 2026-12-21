@@ -19,12 +19,14 @@ export default async function PlacementBatchPage({
   searchParams,
 }: {
   params: Promise<{ batchId: string }>;
-  searchParams: Promise<{ posted?: string; emailFailed?: string }>;
+  searchParams: Promise<{ posted?: string; emailFailed?: string; letters?: string; letterEmailFailed?: string }>;
 }) {
   const { batchId } = await params;
   const flash = await searchParams;
   const justPosted = Number(flash.posted) || 0;
   const emailFailed = Number(flash.emailFailed) || 0;
+  const justLettered = Number(flash.letters) || 0;
+  const letterEmailFailed = Number(flash.letterEmailFailed) || 0;
   const session = await requireRole("COORDINATOR");
   const coordinatorProfile = await getCoordinatorProfileByUserId(session.user.id);
 
@@ -97,6 +99,12 @@ export default async function PlacementBatchPage({
     const key = p.clinicalSite?.name ?? "Removed site";
     postedBySite.set(key, [...(postedBySite.get(key) ?? []), p]);
   }
+  // Letters for what has been posted, by hospital.
+  const letters = await prisma.placementLetter.findMany({
+    where: { students: { some: { rotationId: { in: posted.flatMap((p) => (p.rotationId ? [p.rotationId] : [])) } } } },
+    include: { clinicalSite: { select: { name: true } }, _count: { select: { students: true } } },
+    orderBy: { createdAt: "asc" },
+  });
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -108,6 +116,7 @@ export default async function PlacementBatchPage({
             {emailFailed > 0
               ? `${emailFailed} email${emailFailed === 1 ? "" : "s"} couldn't be sent; those students still see their placement in Praxxt.`
               : "The students have been emailed."}
+            {justLettered > 0 && ` ${justLettered === 1 ? "A placement letter was" : `${justLettered} placement letters were`} made${letterEmailFailed > 0 ? "; the supervisor's copy couldn't be emailed, so download it below and send it" : "; the supervisor has been emailed their copy"}.`}
           </p>
         )}
         <section className="rounded-lg border border-gray-200 bg-white p-4 text-sm">
@@ -198,6 +207,28 @@ export default async function PlacementBatchPage({
         {posted.length > 0 && (
           <section>
             <h2 className="mb-2 text-sm font-semibold text-gray-900">Posted ({posted.length})</h2>
+            {letters.length > 0 && (
+              <div className="mb-3 rounded-lg border border-gray-200 bg-white p-3 text-sm">
+                <p className="font-medium text-gray-900">Placement letters</p>
+                <ul className="mt-1 space-y-1">
+                  {letters.map((l) => (
+                    <li key={l.id} className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-gray-700">
+                        {l.reference} · {l.clinicalSite.name} · {l._count.students} student{l._count.students === 1 ? "" : "s"}
+                      </span>
+                      <span className="flex gap-3">
+                        <a href={`/coordinator/letters/${l.id}/pdf`} target="_blank" rel="noreferrer" className="font-medium text-indigo-600 hover:underline">
+                          Hospital copy (PDF)
+                        </a>
+                        <a href={`/coordinator/letters/${l.id}/pdf?copy=supervisor`} target="_blank" rel="noreferrer" className="font-medium text-indigo-600 hover:underline">
+                          Supervisor copy
+                        </a>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="space-y-3">
               {[...postedBySite].map(([name, rows]) => (
                 <div key={name} className="rounded-lg border border-gray-200 bg-white p-3 text-sm">

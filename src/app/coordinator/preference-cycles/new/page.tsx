@@ -5,7 +5,7 @@ import { DashboardHeader } from "@/components/dashboard-header";
 import { CycleForm } from "./cycle-form";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Preference cycle" };
+export const metadata: Metadata = { title: "Open clinical placement" };
 
 export default async function NewPreferenceCyclePage() {
   const session = await requireRole("COORDINATOR");
@@ -18,11 +18,11 @@ export default async function NewPreferenceCyclePage() {
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <DashboardHeader title="New preference cycle" />
+      <DashboardHeader back={{ href: "/coordinator/preference-cycles", label: "Clinical placement" }} title="Open clinical placement" />
       <div className="mx-auto max-w-2xl space-y-6 px-6 py-8">
         <p className="text-sm text-gray-500">
-          Opens a rotation-site wishlist for every student in the chosen cohort — they&apos;ll rank
-          their preferred clinical sites from their dashboard until the deadline.
+          Students in the level rank the hospitals they&apos;d like, from their dashboard, until the deadline. Then you propose
+          placements from their choices, check them and post them. Each group&apos;s placement letter is made when you post it.
         </p>
         {cohorts.length === 0 ? (
           <p className="text-sm text-gray-500">No cohorts in your program yet.</p>

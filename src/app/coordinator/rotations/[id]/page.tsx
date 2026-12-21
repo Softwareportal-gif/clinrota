@@ -9,6 +9,8 @@ import { formatDate, formatDateRange, toDateInputValue } from "@/lib/format-date
 import { LOGGING_GRACE_DAYS, rotationPhase } from "@/lib/rotation-status";
 import { PhasePill } from "../phase-pill";
 import { RotationActions, RotationEditForm, SendCertificateButton } from "./rotation-controls";
+import { CreateLetterButton } from "./letter-button";
+import { unletteredGroupFor } from "@/lib/placement-letter-server";
 
 export const metadata: Metadata = { title: "Rotation" };
 
@@ -41,6 +43,12 @@ export default async function RotationPage({ params }: { params: Promise<{ id: s
     }),
   ]);
   const phase = rotationPhase(rotation);
+  const letterEntry = await prisma.placementLetterStudent.findUnique({
+    where: { rotationId: rotation.id },
+    include: { letter: { select: { id: true, reference: true, verifyCode: true, _count: { select: { students: true } } } } },
+  });
+  const letterGroup =
+    letterEntry || rotation.status === "CANCELLED" ? [] : await unletteredGroupFor(rotation.id, coordinatorProfile.programId);
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -66,6 +74,57 @@ export default async function RotationPage({ params }: { params: Promise<{ id: s
             </div>
             <PhasePill phase={phase} />
           </div>
+        </section>
+
+        <section className="rounded-xl border border-gray-200 bg-white p-5">
+          <h2 className="text-sm font-semibold text-gray-900">Placement letter</h2>
+          {letterEntry ? (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <p className="text-gray-600">
+                {letterEntry.letter.reference} · code {letterEntry.letter.verifyCode} · {letterEntry.letter._count.students} student
+                {letterEntry.letter._count.students === 1 ? "" : "s"}
+              </p>
+              <div className="flex gap-3">
+                <a
+                  href={`/coordinator/letters/${letterEntry.letter.id}/pdf`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-blue-600 hover:underline"
+                >
+                  Hospital copy
+                </a>
+                <a
+                  href={`/coordinator/letters/${letterEntry.letter.id}/pdf?student=${rotation.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-blue-600 hover:underline"
+                >
+                  Student copy
+                </a>
+                <a
+                  href={`/coordinator/letters/${letterEntry.letter.id}/pdf?copy=supervisor`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-blue-600 hover:underline"
+                >
+                  Supervisor copy
+                </a>
+              </div>
+            </div>
+          ) : letterGroup.length > 0 ? (
+            <div className="mt-2 space-y-3 text-sm text-gray-600">
+              <p>
+                No letter yet.{" "}
+                {letterGroup.length > 1
+                  ? `It will cover the ${letterGroup.length} students placed at this hospital with the same supervisor and dates.`
+                  : "It will introduce this student to the hospital."}{" "}
+                The supervisor is emailed their copy.
+              </p>
+              <CreateLetterButton rotationId={rotation.id} />
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-gray-500">This placement was cancelled.</p>
+          )}
         </section>
 
         <section className="rounded-xl border border-gray-200 bg-white p-5">
