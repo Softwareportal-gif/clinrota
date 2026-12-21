@@ -76,34 +76,17 @@ export function WardSupervisionSection({
 
   return (
     <div className="rounded-md border border-gray-200 bg-white p-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium text-gray-900">Ward supervision</p>
-          <p className="mt-0.5 text-xs text-gray-500">
-            When on, students must select a ward and ward supervisor before their first case
-            entry at this site. The ward supervisor reviews those entries — the main clinical
-            supervisor on the rotation still does grading.
-          </p>
-        </div>
-        <label className="ml-4 inline-flex shrink-0 cursor-pointer items-center gap-2">
-          <input
-            type="checkbox"
-            checked={enabled}
-            disabled={isPending}
-            onChange={toggleEnabled}
-            className="h-4 w-4 rounded border-gray-300"
-          />
-          <span className="text-sm text-gray-700">{enabled ? "On" : "Off"}</span>
-        </label>
-      </div>
-
-      {enabled && (
-        <div className="mt-4 space-y-4 border-t border-gray-100 pt-4">
+      <p className="text-sm font-medium text-gray-900">Clinical supervisors</p>
+      <p className="mt-0.5 text-xs text-gray-500">
+        Who supervises students placed here. Students placed at this site are assigned one of them, who reviews their
+        cases and grades them at the end of the placement.
+      </p>
+      <div className="mt-4 space-y-4">
           <div>
-            <p className="mb-2 text-xs font-medium text-gray-700">Eligible ward supervisors</p>
+            <p className="mb-2 text-xs font-medium text-gray-700">Supervisors at this site</p>
             {eligibleSupervisors.length === 0 ? (
               <p className="text-sm text-gray-500">
-                None yet — add one below before a student can log a case here.
+                None yet. Add the nurse, doctor or therapist who supervises and grades students here.
               </p>
             ) : (
               <ul className="divide-y divide-gray-200 rounded-md border border-gray-200">
@@ -197,8 +180,27 @@ export function WardSupervisionSection({
           {message && (
             <p className={`text-sm ${message.isError ? "text-red-600" : "text-green-700"}`}>{message.text}</p>
           )}
+      </div>
+
+      <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4">
+        <div>
+          <p className="text-sm font-medium text-gray-900">Ward supervision</p>
+          <p className="mt-0.5 text-xs text-gray-500">
+            When on, students must also choose their ward and its supervisor before their first case entry here, and that
+            supervisor reviews those entries. The main clinical supervisor on the rotation still does the grading.
+          </p>
         </div>
-      )}
+        <label className="ml-4 inline-flex shrink-0 cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            checked={enabled}
+            disabled={isPending}
+            onChange={toggleEnabled}
+            className="h-4 w-4 rounded border-gray-300"
+          />
+          <span className="text-sm text-gray-700">{enabled ? "On" : "Off"}</span>
+        </label>
+      </div>
     </div>
   );
 }

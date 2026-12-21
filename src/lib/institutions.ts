@@ -7,7 +7,11 @@ export const ANATOMY_LEARNERS_INSTITUTION_ID = "anatomy-learners";
 // agency_portal migration). Not a school either.
 export const AGENCIES_INSTITUTION_ID = "regulatory-agencies";
 
-const NON_SCHOOL_IDS = [ANATOMY_LEARNERS_INSTITUTION_ID, AGENCIES_INSTITUTION_ID];
+// Where Praxxt's own staff (super admins) belong, so they don't depend on any
+// school existing (created by the praxxt_staff_institution migration).
+export const PRAXXT_STAFF_INSTITUTION_ID = "praxxt-staff";
+
+const NON_SCHOOL_IDS = [ANATOMY_LEARNERS_INSTITUTION_ID, AGENCIES_INSTITUTION_ID, PRAXXT_STAFF_INSTITUTION_ID];
 
 export const SCHOOLS_ONLY = { id: { notIn: NON_SCHOOL_IDS } };
 

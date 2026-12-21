@@ -61,6 +61,35 @@ export default async function CoordinatorDashboard({
     }),
   ]);
 
+  // First-run setup, in the order the work depends on: a site with a
+  // supervisor to place students at, students to place, then a period for
+  // them to choose hospitals in. Hidden once every step is done.
+  const [cohortCount, siteSupervisorCount, cycleCount] = await Promise.all([
+    prisma.cohort.count({ where: { programId: coordinatorProfile.programId } }),
+    prisma.wardSupervisorEligibility.count({
+      where: { clinicalSite: { institutionId: coordinatorProfile.program.institutionId } },
+    }),
+    prisma.preferenceCycle.count({ where: { cohort: { programId: coordinatorProfile.programId } } }),
+  ]);
+  const setupSteps = [
+    { done: sites.length > 0, label: "Add a clinical site and its wards", href: "/coordinator/sites/new", action: "Add site" },
+    {
+      done: siteSupervisorCount > 0,
+      label: "Add a clinical supervisor at that site",
+      href: sites[0] ? `/coordinator/sites/${sites[0].id}` : "/coordinator/sites",
+      action: "Add supervisor",
+    },
+    { done: cohortCount > 0, label: "Create your year levels (for example Level 300)", href: "/coordinator/cohorts", action: "Cohorts" },
+    { done: students.length > 0, label: "Bring in your students from a spreadsheet", href: "/coordinator/students/import", action: "Import students" },
+    {
+      done: cycleCount > 0,
+      label: "Open a placement period so students can choose hospitals",
+      href: "/coordinator/preference-cycles/new",
+      action: "Open period",
+    },
+  ];
+  const setupDone = setupSteps.filter((s) => s.done).length;
+
   const [pendingOnboardingCount, flaggedUnitEvaluationsCount, placementsToPostCount] = await Promise.all([
     prisma.studentProfile.count({
       where: {
@@ -153,6 +182,45 @@ export default async function CoordinatorDashboard({
           <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
             Rotation assigned to {assigned} student{assigned === 1 ? "" : "s"}.
           </p>
+        )}
+
+        {setupDone < setupSteps.length && (
+          <section className="rounded-xl border border-gray-200 bg-white p-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-base font-semibold text-gray-900">Get started</h2>
+              <span className="text-xs font-medium text-gray-500">
+                {setupDone} of {setupSteps.length} done
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-gray-600">
+              Set up your programme once, in this order. Supervisors grade on your{" "}
+              <Link href="/coordinator/criteria" className="text-blue-600 hover:underline">
+                evaluation criteria
+              </Link>
+              , which you can change any time.
+            </p>
+            <ol className="mt-4 divide-y divide-gray-100 border-t border-gray-100">
+              {setupSteps.map((step, i) => (
+                <li key={step.label} className="flex items-center justify-between gap-4 py-3 text-sm">
+                  <span className="flex items-center gap-3">
+                    <span
+                      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                        step.done ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"
+                      }`}
+                    >
+                      {i + 1}
+                    </span>
+                    <span className={step.done ? "text-gray-400 line-through" : "text-gray-800"}>{step.label}</span>
+                  </span>
+                  {!step.done && (
+                    <Link href={step.href} className="shrink-0 text-xs font-medium text-blue-600 hover:underline">
+                      {step.action}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
 
         {attention.length > 0 && (

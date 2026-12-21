@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { defaultCompetencies } from "@/lib/default-competencies";
 import { prisma } from "@/lib/prisma";
 import { requireSchoolManager } from "@/lib/school-scope";
 import { appBaseUrl } from "@/lib/app-url";
@@ -96,6 +97,9 @@ export async function createProgram(
       disciplineTemplateId,
       defaultMinCases: minCases ? Number(minCases) : null,
       defaultMinHours: minHours ? Number(minHours) : null,
+      // Starter case types so students can log from day one; the
+      // coordinator edits them under Competencies.
+      competencies: { create: defaultCompetencies(disciplineTemplateId).map((name) => ({ name })) },
     },
   });
   await logAudit({ actorId: scope.userId, action: "PROGRAM_CREATED", entityType: "Program", entityId: program.id, afterData: { name } });

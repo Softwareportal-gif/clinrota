@@ -370,6 +370,11 @@ export function NewCaseFlow({
               </option>
             ))}
           </select>
+          {competencies.length === 0 && (
+            <p className="mt-1 text-sm text-amber-700">
+              Your programme has no case types yet. Ask your coordinator to add them under Competencies.
+            </p>
+          )}
         </div>
 
         <div>
