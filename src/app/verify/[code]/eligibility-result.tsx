@@ -31,7 +31,15 @@ export function EligibilityResult({ letter }: { letter: Letter }) {
     ["Completed on", formatDate(letter.completedOn)],
     ["Examination", letter.examination],
     ["Council", body?.name ?? letter.regulatoryBody],
-    ["Clinical record", `${plural(letter.placements, "placement")} · ${plural(letter.clinicalHours, "hour", hours)} · ${plural(letter.approvedCases, "case")} approved`],
+    [letter.priorPlacements + letter.priorHours + letter.priorCases > 0 ? "Clinical record on Praxxt" : "Clinical record", `${plural(letter.placements, "placement")} · ${plural(letter.clinicalHours, "hour", hours)} · ${plural(letter.approvedCases, "case")} approved`],
+    ...(letter.priorPlacements + letter.priorHours + letter.priorCases > 0
+      ? ([
+          [
+            "Before Praxxt (school record)",
+            `${plural(letter.priorPlacements, "placement")} · ${plural(letter.priorHours, "hour", hours)} · ${plural(letter.priorCases, "case")}`,
+          ],
+        ] as [string, string][])
+      : []),
   ];
   return (
     <section className={`space-y-4 rounded-2xl border bg-white p-6 ${revoked ? "border-red-200" : "border-green-200"}`}>

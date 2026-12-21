@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { session, profile } = await requireAgency();
   const { id } = await params;
   const letter = await loadEligibilityLetter(id);
-  if (!letter || letter.regulatoryBody !== profile.regulatoryBody || !letter.program.institution.isActive) notFound();
+  if (!letter || letter.regulatoryBody !== profile.regulatoryBody) notFound();
   await logAudit({ actorId: session.user.id, action: "AGENCY_DOWNLOADED_LETTER", entityType: "EligibilityLetter", entityId: letter.id });
   return eligibilityPdfResponse(letter, await renderEligibilityLetterPdf(letter));
 }

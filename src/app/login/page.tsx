@@ -73,8 +73,9 @@ export default async function LoginPage({
 
           <div className="mt-8 space-y-3 border-t border-gray-100 pt-6 text-sm text-gray-500">
             <p>
-              New here? Ask your program coordinator to add you — Praxxt accounts are set up by
-              your program, not self-registered.
+              New here? Accounts are set up for you, not self-registered: students and supervisors by
+              their clinical coordinator, coordinators by their school administrator, and licensing
+              council staff by Praxxt. Check your email for the invitation.
             </p>
             <p>
               Representing a school or hospital?{" "}

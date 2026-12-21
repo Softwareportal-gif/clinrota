@@ -12,21 +12,27 @@ export type Row = {
   cases: string;
   placements: string;
   issues: string[];
-  letter: { id: string; reference: string; body: string } | null;
+  // Has school-certified training from before Praxxt.
+  prior: boolean;
+  letter: { id: string; reference: string; body: string; decision: string | null; decisionNote: string | null } | null;
 };
 
 const field = "mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm";
 
 export function IssueForm({
   rows,
-  bodies,
+  council,
+  sittings,
   defaults,
   pdfBase,
+  studentBase,
 }: {
   rows: Row[];
-  bodies: { code: string; name: string }[];
-  defaults: { regulatoryBody: string; examination: string; completedOn: string };
+  council: string | null;
+  sittings: { id: string; name: string }[];
+  defaults: { sittingId: string; examination: string; completedOn: string };
   pdfBase: string;
+  studentBase: string;
 }) {
   const [state, action, pending] = useActionState<IssueState, FormData>(issueEligibilityLetters, undefined);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -56,18 +62,22 @@ export function IssueForm({
     >
       <div className="grid gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-3">
         <div>
-          <label htmlFor="regulatoryBody" className="block text-sm font-medium text-gray-700">Council</label>
-          <select id="regulatoryBody" name="regulatoryBody" defaultValue={defaults.regulatoryBody} className={field}>
-            {bodies.map((b) => (
-              <option key={b.code} value={b.code}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+          <p className="block text-sm font-medium text-gray-700">Council</p>
+          <p className="mt-1 py-2 text-sm text-gray-900">{council ?? "Not set"}</p>
         </div>
         <div>
           <label htmlFor="examination" className="block text-sm font-medium text-gray-700">Examination</label>
-          <input id="examination" name="examination" required defaultValue={defaults.examination} placeholder="Licensure Examination, May 2027" className={field} />
+          {sittings.length > 0 ? (
+            <select id="examination" name="sittingId" defaultValue={defaults.sittingId} className={field}>
+              {sittings.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input id="examination" name="examination" required defaultValue={defaults.examination} placeholder="Licensure Examination, May 2027" className={field} />
+          )}
         </div>
         <div>
           <label htmlFor="completedOn" className="block text-sm font-medium text-gray-700">Completed the programme on</label>
@@ -112,8 +122,11 @@ export function IssueForm({
                   )}
                 </td>
                 <td className="px-3 py-2 align-top">
-                  <p className="font-medium text-gray-900">{r.name}</p>
+                  <a href={`${studentBase}/${r.id}`} className="font-medium text-gray-900 hover:text-blue-700 hover:underline">
+                    {r.name}
+                  </a>
                   <p className="text-xs text-gray-500">{[r.studentIdNumber, r.cohortName].filter(Boolean).join(" · ")}</p>
+                  {r.prior && <p className="text-xs text-gray-500">Includes training before Praxxt</p>}
                 </td>
                 <td className="px-3 py-2 align-top text-gray-700">{r.placements}</td>
                 <td className="px-3 py-2 align-top text-gray-700">{r.hours}</td>
@@ -124,6 +137,12 @@ export function IssueForm({
                       <a href={`${pdfBase}/${r.letter.id}/pdf`} target="_blank" rel="noreferrer" className="font-medium text-green-700 hover:underline">
                         Issued · {r.letter.body} · {r.letter.reference}
                       </a>
+                      {r.letter.decision && (
+                        <p className="text-xs text-gray-700">
+                          Council: <span className="font-medium">{r.letter.decision}</span>
+                          {r.letter.decisionNote ? ` · ${r.letter.decisionNote}` : ""}
+                        </p>
+                      )}
                       <RevokeButton letterId={r.letter.id} />
                     </div>
                   ) : r.issues.length === 0 ? (
@@ -163,7 +182,7 @@ export function IssueForm({
 
       <button
         type="submit"
-        disabled={pending || count === 0}
+        disabled={pending || count === 0 || !council}
         className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
       >
         {pending ? "Issuing…" : `Issue ${count} eligibility letter${count === 1 ? "" : "s"}`}
@@ -189,7 +208,7 @@ function RevokeButton({ letterId }: { letterId: string }) {
       <input
         value={reason}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="Why? The council will stop seeing this student."
+        placeholder="Why? The student and the council are told."
         aria-label="Reason for revoking"
         className="block w-full rounded-md border border-gray-300 px-2 py-1 text-xs"
       />

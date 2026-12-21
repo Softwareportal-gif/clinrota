@@ -12,6 +12,7 @@ import { DOC_STATUS_LABELS, DOC_STATUS_BADGE_CLASSES, isCompliant } from "@/lib/
 import type { LogEntryStatus } from "@/generated/prisma/client";
 import { rotationPhase, rotationPhaseLabel } from "@/lib/rotation-status";
 import { formatDate } from "@/lib/format-date";
+import { EligibilityRecord } from "@/components/eligibility/eligibility-record";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Student record" };
@@ -250,6 +251,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
           )}
         </section>
 
+        <EligibilityRecord studentId={student.id} editable pdfBase="/coordinator/eligibility/letters" />
       </div>
     </main>
   );

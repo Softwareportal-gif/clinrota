@@ -1,6 +1,17 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { AddAcademicCoordinatorForm, AddCoordinatorForm, AddSchoolAdminForm, IssuesEligibilityToggle, ResendInvitationButton } from "./person-forms";
+import { coordinatesAny } from "@/lib/coordinator";
+import { REGULATORY_BODIES } from "@/lib/regulatory-bodies";
+import {
+  AddAcademicCoordinatorForm,
+  AddCoordinatorForm,
+  AddSchoolAdminForm,
+  CoordinatorAccessButtons,
+  IssuesEligibilityToggle,
+  ProgrammeCouncilSelect,
+  ProgrammeTotalsForm,
+  ResendInvitationButton,
+} from "./person-forms";
 
 const STATUS_LABEL = { IMPORTED: "Not invited", INVITED: "Invited, not signed in yet", ACTIVE: "Signed in" } as const;
 const STATUS_TONE = { IMPORTED: "text-red-600", INVITED: "text-amber-700", ACTIVE: "text-green-700" } as const;
@@ -32,13 +43,21 @@ export async function ProgrammesSection({ schoolId, newProgramHref }: { schoolId
     where: { institutionId: schoolId },
     include: {
       disciplineTemplate: { select: { name: true } },
-      coordinatorProfiles: {
-        include: { user: { select: { id: true, name: true, email: true, status: true, isActive: true, role: true } } },
-        orderBy: { user: { name: "asc" } },
-      },
     },
     orderBy: { name: "asc" },
   });
+  // A coordinator can work in several programmes; each is listed under
+  // every programme they coordinate.
+  const coordinators = await prisma.coordinatorProfile.findMany({
+    where: coordinatesAny(programs.map((p) => p.id)),
+    include: {
+      user: { select: { id: true, name: true, email: true, status: true, isActive: true, role: true } },
+      programmes: { select: { programId: true } },
+    },
+    orderBy: { user: { name: "asc" } },
+  });
+  const programmesOf = (c: (typeof coordinators)[number]) => new Set([c.programId, ...c.programmes.map((a) => a.programId)]);
+  const councils = REGULATORY_BODIES.map((b) => ({ code: b.code, name: b.name }));
   const counts = await prisma.studentProfile.groupBy({
     by: ["programId"],
     where: { program: { institutionId: schoolId } },
@@ -51,8 +70,18 @@ export async function ProgrammesSection({ schoolId, newProgramHref }: { schoolId
   });
   const total = new Map(counts.map((c) => [c.programId, c._count._all]));
   type P = (typeof programs)[number];
-  const clinical = (p: P) => p.coordinatorProfiles.filter((c) => c.user.role === "COORDINATOR");
-  const academic = (p: P) => p.coordinatorProfiles.filter((c) => c.user.role === "ACADEMIC_COORDINATOR");
+  const inProgramme = (p: P) => coordinators.filter((c) => programmesOf(c).has(p.id));
+  const clinical = (p: P) => inProgramme(p).filter((c) => c.user.role === "COORDINATOR");
+  const academic = (p: P) => inProgramme(p).filter((c) => c.user.role === "ACADEMIC_COORDINATOR");
+  const access = (c: (typeof coordinators)[number], p: P) => (
+    <CoordinatorAccessButtons
+      coordinatorProfileId={c.id}
+      programId={p.id}
+      isActive={c.user.isActive}
+      otherProgrammes={programmesOf(c).size - 1}
+      name={c.user.name}
+    />
+  );
   const active = new Map(signedUp.map((c) => [c.programId, c._count._all]));
 
   return (
@@ -81,6 +110,8 @@ export async function ProgrammesSection({ schoolId, newProgramHref }: { schoolId
                 </p>
               </div>
               <p className="text-xs text-gray-500">Discipline template: {p.disciplineTemplate.name}</p>
+              <ProgrammeCouncilSelect programId={p.id} value={p.regulatoryBody} councils={councils} />
+              <ProgrammeTotalsForm programId={p.id} hours={p.totalMinHours} cases={p.totalMinCases} />
               <p className="mt-2 text-xs font-medium uppercase tracking-wide text-gray-400">Clinical coordinators</p>
               {clinical(p).length === 0 ? (
                 <p className="text-sm text-amber-700">None yet — add one so they can bring in the students.</p>
@@ -90,7 +121,12 @@ export async function ProgrammesSection({ schoolId, newProgramHref }: { schoolId
                     <PersonLine
                       key={c.id}
                       person={c.user}
-                      extra={<IssuesEligibilityToggle coordinatorProfileId={c.id} allowed={c.issuesEligibility} />}
+                      extra={
+                        <>
+                          {c.user.isActive && <IssuesEligibilityToggle coordinatorProfileId={c.id} allowed={c.issuesEligibility} />}
+                          {access(c, p)}
+                        </>
+                      }
                     />
                   ))}
                 </ul>
@@ -105,7 +141,7 @@ export async function ProgrammesSection({ schoolId, newProgramHref }: { schoolId
               ) : (
                 <ul className="mt-1 space-y-1">
                   {academic(p).map((c) => (
-                    <PersonLine key={c.id} person={c.user} />
+                    <PersonLine key={c.id} person={c.user} extra={access(c, p)} />
                   ))}
                 </ul>
               )}

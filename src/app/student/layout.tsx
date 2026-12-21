@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/require-role";
 import { getStudentProfileByUserId } from "@/lib/student";
 import { totalUnreadMessages } from "@/lib/messaging";
+import { unreadNotificationCount } from "@/lib/notifications";
 import { SyncStatusIndicator } from "@/components/sync-status-indicator";
 import { LogoutButton } from "@/components/logout-button";
 import { PortalShell, type PortalNavItem } from "@/components/portal-shell/portal-shell";
@@ -19,21 +20,27 @@ const NAV_ITEMS: PortalNavItem[] = [
   { href: "/student/unit-evaluations", label: "Unit Evaluations", icon: "inbox" },
   { href: "/student/timesheets", label: "Timesheets", icon: "clock" },
   { href: "/student/messages", label: "Messages", icon: "messages" },
+  { href: "/student/notifications", label: "Notifications", icon: "bell" },
 ];
 
 // Same frame as the other portals (PortalShell), so on a phone the menu
 // becomes a scrolling strip instead of a sidebar that crowds out the page.
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
   const session = await requireRole("STUDENT");
-  const [studentProfile, unreadMessages] = await Promise.all([
+  const [studentProfile, unreadMessages, unreadNotices] = await Promise.all([
     getStudentProfileByUserId(session.user.id),
     totalUnreadMessages(session.user.id),
+    unreadNotificationCount(session.user.id),
   ]);
   const subLabel = studentProfile.cohort
     ? `${studentProfile.cohort.name} · ${studentProfile.cohort.academicYear}`
     : studentProfile.program.name;
   const items = NAV_ITEMS.map((item) =>
-    item.href === "/student/messages" ? { ...item, badge: unreadMessages } : item
+    item.href === "/student/messages"
+      ? { ...item, badge: unreadMessages }
+      : item.href === "/student/notifications"
+        ? { ...item, badge: unreadNotices }
+        : item
   );
 
   return (

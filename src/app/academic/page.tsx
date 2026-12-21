@@ -9,5 +9,5 @@ export default async function AcademicHome({ searchParams }: { searchParams: Pro
   const session = await requireRole("ACADEMIC_COORDINATOR");
   const profile = await getCoordinatorProfileByUserId(session.user.id);
   const { level } = await searchParams;
-  return <EligibilityPage programId={profile.programId} basePath="/academic" level={level} />;
+  return <EligibilityPage programId={profile.programId} basePath="/academic" studentBase="/academic/students" level={level} />;
 }

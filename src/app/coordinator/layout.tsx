@@ -1,6 +1,8 @@
 import { requireRole } from "@/lib/require-role";
-import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
+import { coordinatorProgrammes, getCoordinatorProfileByUserId } from "@/lib/coordinator";
+import { ProgrammeSwitch } from "@/components/programme-switch/programme-switch";
 import { totalUnreadMessages } from "@/lib/messaging";
+import { unreadNotificationCount } from "@/lib/notifications";
 import { PortalShell, type PortalNavItem } from "@/components/portal-shell/portal-shell";
 import type { Metadata } from "next";
 
@@ -11,6 +13,7 @@ const NAV_ITEMS: PortalNavItem[] = [
   { href: "/coordinator/students", label: "Students", icon: "users" },
   { href: "/coordinator/cohorts", label: "Cohorts", icon: "layers" },
   { href: "/coordinator/messages", label: "Messages", icon: "messages" },
+  { href: "/coordinator/notifications", label: "Notifications", icon: "bell" },
   { href: "/coordinator/rotations", label: "Rotations", icon: "calendar" },
   { href: "/coordinator/placements", label: "Bulk placement", icon: "pin" },
   { href: "/coordinator/competencies", label: "Competencies", icon: "target" },
@@ -26,11 +29,18 @@ const NAV_ITEMS: PortalNavItem[] = [
 
 export default async function CoordinatorLayout({ children }: { children: React.ReactNode }) {
   const session = await requireRole("COORDINATOR");
-  const [coordinatorProfile, unread] = await Promise.all([
+  const [coordinatorProfile, unread, unreadNotices] = await Promise.all([
     getCoordinatorProfileByUserId(session.user.id),
     totalUnreadMessages(session.user.id),
+    unreadNotificationCount(session.user.id),
   ]);
-  const withBadges = NAV_ITEMS.map((item) => (item.href === "/coordinator/messages" ? { ...item, badge: unread } : item));
+  const withBadges = NAV_ITEMS.map((item) =>
+    item.href === "/coordinator/messages"
+      ? { ...item, badge: unread }
+      : item.href === "/coordinator/notifications"
+        ? { ...item, badge: unreadNotices }
+        : item
+  );
   // Schools without a separate academic coordinator let a clinical
   // coordinator issue eligibility letters too.
   const items = coordinatorProfile.issuesEligibility
@@ -40,12 +50,14 @@ export default async function CoordinatorLayout({ children }: { children: React.
           : [item]
       )
     : withBadges;
+  const programmes = await coordinatorProgrammes(coordinatorProfile);
   return (
     <PortalShell
       portalLabel="Coordinator portal"
       items={items}
       userName={session.user.name ?? ""}
       subLabel={coordinatorProfile.program.name}
+      switcher={programmes.length > 1 ? <ProgrammeSwitch current={coordinatorProfile.programId} programmes={programmes} /> : undefined}
     >
       {children}
     </PortalShell>

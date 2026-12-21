@@ -13,8 +13,8 @@ import { ClinicalLogQuickAdd } from "./dashboard-sections/clinical-log-quick-add
 import { ProfileSection } from "./dashboard-sections/profile-section";
 import { canLogAgainst } from "@/lib/rotation-status";
 import { formatDate } from "@/lib/format-date";
-import { regulatoryBody } from "@/lib/regulatory-bodies";
 import type { Metadata } from "next";
+import { EligibilityRecord } from "@/components/eligibility/eligibility-record";
 
 // The layout's "%s · Praxxt" template only reaches child pages, not this one.
 export const metadata: Metadata = { title: "Dashboard · Praxxt" };
@@ -57,11 +57,6 @@ export default async function StudentDashboard() {
   const { student, rotations, compliance } = data;
 
   const placements = await getPlacementSummaries(studentProfile.id);
-  const eligibilityLetters = await prisma.eligibilityLetter.findMany({
-    where: { studentId: studentProfile.id, status: "ISSUED" },
-    orderBy: { createdAt: "desc" },
-    select: { id: true, reference: true, regulatoryBody: true, examination: true, createdAt: true },
-  });
   // Open to-dos on running placements the student can act on. Documents are
   // counted once, below, not again as each placement's documents to-do; the
   // supervisor's evaluation isn't the student's to do.
@@ -164,26 +159,7 @@ export default async function StudentDashboard() {
         </div>
 
         <div className="flex flex-col gap-6">
-          {eligibilityLetters.length > 0 && (
-            <section className="rounded-2xl border border-green-200 bg-white p-5">
-              <h2 className="text-base font-semibold text-gray-900">Eligibility letter</h2>
-              <ul className="mt-2 space-y-2">
-                {eligibilityLetters.map((l) => (
-                  <li key={l.id} className="text-sm">
-                    <p className="text-gray-700">
-                      {l.examination} · {regulatoryBody(l.regulatoryBody)?.short ?? l.regulatoryBody}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      {l.reference} · issued {formatDate(l.createdAt)}
-                    </p>
-                    <a href={`/student/eligibility/${l.id}/pdf`} target="_blank" rel="noreferrer" className="font-medium text-blue-600 hover:underline">
-                      Download letter
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <EligibilityRecord studentId={studentProfile.id} editable={false} pdfBase="/student/eligibility" />
           <RequiredDocumentsSection documents={documentRows} />
 
           <ClinicalLogQuickAdd hasActiveRotation={hasActiveRotation} activeRotation={placements.find((p) => p.status === "ACTIVE") ?? null} />

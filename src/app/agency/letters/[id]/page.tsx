@@ -5,6 +5,8 @@ import { requireAgency } from "@/lib/require-role";
 import { logAudit } from "@/lib/audit-log";
 import { formatDate } from "@/lib/format-date";
 import { DashboardHeader } from "@/components/dashboard-header";
+import { COUNCIL_DECISION_LABEL } from "@/lib/council-decision";
+import { DecisionForm } from "./decision-form";
 
 export const metadata: Metadata = { title: "Eligibility letter" };
 
@@ -14,9 +16,9 @@ export default async function AgencyLetterPage({ params }: { params: Promise<{ i
   const { session, profile } = await requireAgency();
   const { id } = await params;
   const letter = await prisma.eligibilityLetter.findFirst({
-    where: { id, regulatoryBody: profile.regulatoryBody, program: { institution: { isActive: true } } },
+    where: { id, regulatoryBody: profile.regulatoryBody },
     include: {
-      program: { select: { name: true, institution: { select: { name: true, contactEmail: true, contactPhone: true } } } },
+      program: { select: { name: true, institution: { select: { name: true, contactEmail: true, contactPhone: true, isActive: true } } } },
       student: { select: { studentIdNumber: true, user: { select: { name: true } } } },
     },
   });
@@ -32,9 +34,17 @@ export default async function AgencyLetterPage({ params }: { params: Promise<{ i
     ["Programme", letter.program.name],
     ["Completed on", formatDate(letter.completedOn)],
     ["Examination", letter.examination],
-    ["Clinical placements", String(letter.placements)],
-    ["Approved clinical hours", hours(letter.clinicalHours)],
-    ["Approved clinical cases", String(letter.approvedCases)],
+    ...(letter.priorPlacements > 0 || letter.priorHours > 0 || letter.priorCases > 0
+      ? ([
+          [
+            "Before Praxxt (school record)",
+            `${letter.priorPlacements} placements · ${hours(letter.priorHours)} hours · ${letter.priorCases} cases`,
+          ],
+        ] as [string, string][])
+      : []),
+    ["Clinical placements on Praxxt", String(letter.placements)],
+    ["Supervisor-approved hours", hours(letter.clinicalHours)],
+    ["Supervisor-approved cases", String(letter.approvedCases)],
     ["Reference", letter.reference],
     ["Verification code", letter.verifyCode],
     ["Issued", `${formatDate(letter.createdAt)} by ${letter.signatoryName}, ${letter.signatoryTitle}`],
@@ -68,6 +78,21 @@ export default async function AgencyLetterPage({ params }: { params: Promise<{ i
           >
             Open the letter (PDF)
           </a>
+        </section>
+        {!school.isActive && (
+          <p className="text-sm text-gray-500">This school is no longer on Praxxt. Letters it issued before then remain valid unless revoked.</p>
+        )}
+        <section className="rounded-xl border border-gray-200 bg-white p-6">
+          <h2 className="text-base font-semibold text-gray-900">Council decision</h2>
+          <p className="mb-3 text-sm text-gray-500">
+            Now: {COUNCIL_DECISION_LABEL[letter.councilDecision]}
+            {letter.councilDecidedAt ? ` · ${formatDate(letter.councilDecidedAt)}` : ""}. The school and the candidate see what you record here.
+          </p>
+          {revoked ? (
+            <p className="text-sm text-gray-500">A revoked letter can&apos;t be decided on.</p>
+          ) : (
+            <DecisionForm letterId={letter.id} decision={letter.councilDecision} note={letter.councilNote} />
+          )}
         </section>
       </div>
     </main>

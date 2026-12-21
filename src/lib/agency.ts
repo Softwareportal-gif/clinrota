@@ -1,4 +1,5 @@
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type CouncilDecision } from "@/generated/prisma/client";
+import { COUNCIL_DECISIONS, COUNCIL_DECISION_LABEL } from "@/lib/council-decision";
 import { prisma } from "@/lib/prisma";
 
 export const COUNCIL_PAGE_SIZE = 50;
@@ -7,6 +8,7 @@ export type CouncilFilters = {
   status: "ISSUED" | "REVOKED";
   schoolId: string | null;
   examination: string | null;
+  decision: CouncilDecision | null;
   q: string | null;
   page: number;
 };
@@ -18,23 +20,27 @@ export function readCouncilFilters(params: Record<string, string | string[] | un
     return s ? s.slice(0, 120) : null;
   };
   const page = Number(one("page") ?? "1");
+  const decision = COUNCIL_DECISIONS.find((d) => d === one("decision")) ?? null;
   return {
     status: one("status") === "REVOKED" ? "REVOKED" : "ISSUED",
     schoolId: one("school"),
     examination: one("exam"),
+    decision,
     q: one("q"),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
 }
 
-// The letters a council may see: only those addressed to it, from active
-// schools, never another council's.
+// The letters a council may see: only those addressed to it, never another
+// council's. A school later suspended from Praxxt keeps its issued letters
+// visible: they were valid when issued, as /verify also shows.
 export function councilLetterWhere(regulatoryBody: string, f: Omit<CouncilFilters, "page">): Prisma.EligibilityLetterWhereInput {
   return {
     regulatoryBody,
     status: f.status,
-    program: { institution: { isActive: true, ...(f.schoolId ? { id: f.schoolId } : {}) } },
+    ...(f.schoolId ? { program: { institutionId: f.schoolId } } : {}),
     ...(f.examination ? { examination: f.examination } : {}),
+    ...(f.decision ? { councilDecision: f.decision } : {}),
     ...(f.q
       ? {
           OR: [
@@ -60,7 +66,7 @@ export type CouncilLetter = Prisma.EligibilityLetterGetPayload<{ include: typeof
 export async function councilFilterOptions(regulatoryBody: string) {
   const [schools, exams] = await Promise.all([
     prisma.institution.findMany({
-      where: { isActive: true, programs: { some: { eligibilityLetters: { some: { regulatoryBody } } } } },
+      where: { programs: { some: { eligibilityLetters: { some: { regulatoryBody } } } } },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
@@ -78,7 +84,7 @@ export function councilCsv(letters: CouncilLetter[]): string {
     return `"${s.replace(/"/g, '""')}"`;
   };
   const day = (d: Date) => d.toISOString().slice(0, 10);
-  const head = ["Reference", "Verification code", "Status", "Candidate", "Student ID", "School", "Programme", "Examination", "Completed on", "Issued on", "Placements", "Clinical hours", "Approved cases"];
+  const head = ["Reference", "Verification code", "Status", "Candidate", "Student ID", "School", "Programme", "Examination", "Completed on", "Issued on", "Placements", "Clinical hours", "Approved cases", "Placements before Praxxt", "Hours before Praxxt", "Cases before Praxxt", "Council decision", "Council note"];
   const rows = letters.map((l) => [
     l.reference,
     l.verifyCode,
@@ -93,6 +99,11 @@ export function councilCsv(letters: CouncilLetter[]): string {
     l.placements,
     l.clinicalHours,
     l.approvedCases,
+    l.priorPlacements,
+    l.priorHours,
+    l.priorCases,
+    COUNCIL_DECISION_LABEL[l.councilDecision],
+    l.councilNote ?? "",
   ]);
   return [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 }

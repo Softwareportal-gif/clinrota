@@ -56,10 +56,31 @@ function EligibilityLetterDocument({ letter, qr }: { letter: LoadedEligibilityLe
     ["Student ID", student.studentIdNumber],
     ["Programme", letter.program.name],
     ["Completed on", longDate(letter.completedOn)],
-    ["Clinical placements completed", String(letter.placements)],
-    ["Approved clinical hours", hours(letter.clinicalHours)],
-    ["Approved clinical cases", String(letter.approvedCases)],
   ];
+  // Training from before the school used Praxxt is certified by the school,
+  // so it's listed apart from what supervisors approved on Praxxt.
+  const hasPrior = letter.priorPlacements > 0 || letter.priorHours > 0 || letter.priorCases > 0;
+  const onPraxxt = letter.placements > 0 || letter.clinicalHours > 0 || letter.approvedCases > 0;
+  const record = (placements: number, h: number, cases: number) =>
+    `${placements} placement${placements === 1 ? "" : "s"} · ${hours(h)} hour${h === 1 ? "" : "s"} · ${cases} case${cases === 1 ? "" : "s"}`;
+  if (hasPrior) rows.push(["Before Praxxt (school record)", record(letter.priorPlacements, letter.priorHours, letter.priorCases)]);
+  if (onPraxxt || !hasPrior) {
+    rows.push([
+      hasPrior ? "On Praxxt (supervisor-approved)" : "Clinical record (supervisor-approved)",
+      record(letter.placements, letter.clinicalHours, letter.approvedCases),
+    ]);
+  }
+  if (hasPrior && onPraxxt) {
+    rows.push([
+      "Total",
+      record(letter.priorPlacements + letter.placements, letter.priorHours + letter.clinicalHours, letter.priorCases + letter.approvedCases),
+    ]);
+  }
+  const recordNote = hasPrior
+    ? onPraxxt
+      ? "Training before the school used Praxxt is certified from the school's own records; the rest was kept on Praxxt, where each case and each hour was approved by the student's clinical supervisor."
+      : "The clinical record above is certified from the school's own records."
+    : "The clinical record above was kept on Praxxt, where each case and each hour was approved by the student's clinical supervisor.";
 
   return (
     <Document title={`Eligibility letter ${letter.reference}`} author={school.name}>
@@ -112,7 +133,7 @@ function EligibilityLetterDocument({ letter, qr }: { letter: LoadedEligibilityLe
         </View>
 
         <Text style={s.para}>
-          The clinical record above was kept on Praxxt, where each case and each hour was approved by the student&apos;s clinical supervisor.
+          {recordNote}
           {body ? ` The ${body.short} can confirm this letter with the verification code below.` : ""}
         </Text>
         <Text style={s.para}>We would be grateful if the candidate is admitted to the examination. Thank you.</Text>

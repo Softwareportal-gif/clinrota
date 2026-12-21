@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     action: "AGENCY_EXPORTED",
     entityType: "AgencyProfile",
     entityId: profile.id,
-    afterData: { status: filters.status, schoolId: filters.schoolId, examination: filters.examination, q: filters.q, rows: letters.length },
+    afterData: { status: filters.status, schoolId: filters.schoolId, examination: filters.examination, decision: filters.decision, q: filters.q, rows: letters.length },
   });
   const day = new Date().toISOString().slice(0, 10);
   return new Response("\uFEFF" + councilCsv(letters), {

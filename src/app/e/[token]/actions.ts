@@ -13,6 +13,7 @@ import {
   UNIT_EVALUATION_SCALE,
 } from "@/lib/unit-evaluation";
 import { findRequestByToken, unitEntriesWhere } from "@/lib/unit-evaluation-server";
+import { coordinatesAny } from "@/lib/coordinator";
 
 export type SubmitUnitEvaluationState = { error?: string } | undefined;
 
@@ -170,7 +171,7 @@ export async function submitUnitEvaluation(
   ];
   if (flags.length > 0) {
     const coordinators = await prisma.coordinatorProfile.findMany({
-      where: { programId: rotation.programId },
+      where: { ...coordinatesAny([rotation.programId]), user: { role: "COORDINATOR", isActive: true } },
       select: { userId: true },
     });
     for (const c of coordinators) {

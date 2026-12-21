@@ -36,6 +36,23 @@ describe("assessReadiness", () => {
   it("says when there is no clinical record at all", () => {
     expect(assessReadiness([], today).issues).toEqual(["No clinical placements recorded"]);
   });
+
+  it("counts training from before Praxxt", () => {
+    const prior = { placements: 3, hours: 480, cases: 90 };
+    const onlyPrior = assessReadiness([], today, prior);
+    expect(onlyPrior.issues).toEqual([]);
+    expect(onlyPrior).toMatchObject({ placements: 3, finished: 3, hours: 480, cases: 90 });
+    const mixed = assessReadiness([done()], today, prior, { minHours: 600, minCases: 100 });
+    expect(mixed).toMatchObject({ placements: 4, finished: 4, hours: 640, requiredHours: 600, cases: 120, requiredCases: 100 });
+    expect(mixed.issues).toEqual([]);
+  });
+
+  it("holds the student to the programme-wide totals", () => {
+    const r = assessReadiness([done()], today, undefined, { minHours: 500, minCases: null });
+    expect(r.requiredHours).toBe(500);
+    expect(r.requiredCases).toBe(30);
+    expect(r.issues).toEqual(["160 of 500 hours approved"]);
+  });
 });
 
 describe("eligibility references", () => {

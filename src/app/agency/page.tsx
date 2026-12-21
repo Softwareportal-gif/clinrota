@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/format-date";
 import { regulatoryBody } from "@/lib/regulatory-bodies";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { COUNCIL_PAGE_SIZE, councilFilterOptions, councilLetterInclude, councilLetterWhere, readCouncilFilters } from "@/lib/agency";
+import { COUNCIL_DECISIONS, COUNCIL_DECISION_LABEL } from "@/lib/council-decision";
 
 export const metadata: Metadata = { title: "Candidates" };
 
@@ -43,7 +44,7 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
   const pages = Math.max(1, Math.ceil(total / COUNCIL_PAGE_SIZE));
   const query = (over: Record<string, string | number | null>) => {
     const p = new URLSearchParams();
-    const merged = { status: filters.status, school: filters.schoolId, exam: filters.examination, q: filters.q, page: filters.page, ...over };
+    const merged = { status: filters.status, school: filters.schoolId, exam: filters.examination, decision: filters.decision, q: filters.q, page: filters.page, ...over };
     for (const [k, v] of Object.entries(merged)) if (v !== null && v !== "" && !(k === "page" && v === 1) && !(k === "status" && v === "ISSUED")) p.set(k, String(v));
     const s = p.toString();
     return s ? `?${s}` : "";
@@ -55,10 +56,10 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
         <p className="max-w-3xl text-sm text-gray-600">
           Every letter of eligibility schools on Praxxt have issued to the {body?.name ?? "council"}. Hours and cases are those the candidate&apos;s
-          clinical supervisors approved, as recorded when the letter was issued. Searches, letters opened and exports are recorded.
+          clinical supervisors approved, as recorded when the letter was issued, plus any earlier training the school certified. Searches, letters opened and exports are recorded.
         </p>
 
-        <form method="get" className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-5">
+        <form method="get" className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-6">
           <div className="sm:col-span-2">
             <label htmlFor="q" className="block text-sm font-medium text-gray-700">Search</label>
             <input id="q" name="q" defaultValue={filters.q ?? ""} placeholder="Name, student ID, reference or code" className={field} />
@@ -88,7 +89,16 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
               <option value="REVOKED">Revoked by the school</option>
             </select>
           </div>
-          <div className="flex items-center gap-3 sm:col-span-5">
+          <div>
+            <label htmlFor="decision" className="block text-sm font-medium text-gray-700">Decision</label>
+            <select id="decision" name="decision" defaultValue={filters.decision ?? ""} className={field}>
+              <option value="">Any</option>
+              {COUNCIL_DECISIONS.map((d) => (
+                <option key={d} value={d}>{COUNCIL_DECISION_LABEL[d]}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-3 sm:col-span-6">
             <button type="submit" className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">Show</button>
             <Link href="/agency" className="text-sm text-gray-500 hover:underline">Clear</Link>
             <a href={`/agency/export${query({ page: null })}`} className="ml-auto text-sm font-medium text-blue-600 hover:underline">
@@ -103,7 +113,7 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
 
         {letters.length === 0 ? (
           <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">
-            {filters.q || filters.schoolId || filters.examination ? "No letters match." : "No schools have issued letters to the council yet."}
+            {filters.q || filters.schoolId || filters.examination || filters.decision ? "No letters match." : "No schools have issued letters to the council yet."}
           </p>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
@@ -135,11 +145,14 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
                       <p className="text-xs text-gray-500">Completed {formatDate(l.completedOn)}</p>
                     </td>
                     <td className="px-3 py-2 align-top text-gray-700">
-                      {l.placements} placement{l.placements === 1 ? "" : "s"} · {hours(l.clinicalHours)} h · {l.approvedCases} cases
+                      {l.placements + l.priorPlacements} placement{l.placements + l.priorPlacements === 1 ? "" : "s"} ·{" "}
+                      {hours(l.clinicalHours + l.priorHours)} h · {l.approvedCases + l.priorCases} cases
+                      {l.priorPlacements + l.priorHours + l.priorCases > 0 && <p className="text-xs text-gray-500">Includes school record before Praxxt</p>}
                     </td>
                     <td className="px-3 py-2 align-top">
                       <p className="text-gray-800">{l.reference}</p>
                       <p className="text-xs text-gray-500">Issued {formatDate(l.createdAt)}</p>
+                      {l.councilDecision !== "PENDING" && <p className="text-xs font-medium text-gray-700">{COUNCIL_DECISION_LABEL[l.councilDecision]}</p>}
                     </td>
                   </tr>
                 ))}

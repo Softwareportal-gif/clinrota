@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type CouncilDecision } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { assessReadiness, type Readiness } from "@/lib/eligibility";
 import { defaultReferencePrefix, generateVerifyCode, nextLetterReference } from "@/lib/placement-letter";
@@ -10,18 +10,40 @@ export type StudentReadiness = {
   studentIdNumber: string;
   cohortName: string | null;
   readiness: Readiness;
-  letter: { id: string; reference: string; regulatoryBody: string; createdAt: Date } | null;
+  letter: {
+    id: string;
+    reference: string;
+    regulatoryBody: string;
+    createdAt: Date;
+    councilDecision: CouncilDecision;
+    councilNote: string | null;
+  } | null;
 };
+
+// "none" picks the students not yet placed in a level.
+export type LevelFilter = string | "none" | null;
 
 // Every student in a programme (or one level of it), with their clinical
 // record against the programme's requirements and their current letter.
-export async function programmeReadiness(programId: string, cohortId: string | null, today: Date): Promise<StudentReadiness[]> {
+export async function programmeReadiness(programId: string, level: LevelFilter, today: Date): Promise<StudentReadiness[]> {
+  return readinessWhere(
+    { programId, ...(level === "none" ? { cohortId: null } : level ? { cohortId: level } : {}), user: { isActive: true } },
+    today
+  );
+}
+
+export async function studentReadiness(studentId: string, today: Date): Promise<StudentReadiness | null> {
+  const [one] = await readinessWhere({ id: studentId }, today);
+  return one ?? null;
+}
+
+async function readinessWhere(where: Prisma.StudentProfileWhereInput, today: Date): Promise<StudentReadiness[]> {
   const students = await prisma.studentProfile.findMany({
-    where: { programId, ...(cohortId ? { cohortId } : {}), user: { isActive: true } },
+    where,
     include: {
       user: { select: { name: true } },
       cohort: { select: { name: true } },
-      program: { select: { defaultMinHours: true, defaultMinCases: true } },
+      program: { select: { defaultMinHours: true, defaultMinCases: true, totalMinHours: true, totalMinCases: true } },
       rotations: {
         where: { status: { not: "CANCELLED" } },
         select: {
@@ -34,7 +56,7 @@ export async function programmeReadiness(programId: string, cohortId: string | n
       },
       eligibilityLetters: {
         where: { status: "ISSUED" },
-        select: { id: true, reference: true, regulatoryBody: true, createdAt: true },
+        select: { id: true, reference: true, regulatoryBody: true, createdAt: true, councilDecision: true, councilNote: true },
         orderBy: { createdAt: "desc" },
         take: 1,
       },
@@ -64,7 +86,9 @@ export async function programmeReadiness(programId: string, cohortId: string | n
         cases: casesBy.get(r.id) ?? 0,
         evaluated: r.competencyEvaluations.length > 0,
       })),
-      today
+      today,
+      { placements: s.priorPlacements, hours: s.priorHours, cases: s.priorCases },
+      { minHours: s.program.totalMinHours, minCases: s.program.totalMinCases }
     ),
     letter: s.eligibilityLetters[0] ?? null,
   }));
@@ -87,6 +111,7 @@ export type IssueInput = {
   studentId: string;
   regulatoryBody: string;
   examination: string;
+  sittingId: string | null;
   completedOn: Date;
   readiness: Readiness;
 };
@@ -115,12 +140,17 @@ export async function createEligibilityLetter(input: IssueInput): Promise<{ id: 
           programId: program.id,
           regulatoryBody: input.regulatoryBody,
           examination: input.examination,
+          sittingId: input.sittingId,
           completedOn: input.completedOn,
           reference: nextLetterReference(prefix, year, existing.map((e) => e.reference), "EL"),
           verifyCode: await freshVerifyCode(),
-          placements: input.readiness.placements,
-          clinicalHours: input.readiness.hours,
-          approvedCases: input.readiness.cases,
+          // On Praxxt; the school-certified earlier record is kept apart.
+          placements: input.readiness.placements - input.readiness.prior.placements,
+          clinicalHours: input.readiness.hours - input.readiness.prior.hours,
+          approvedCases: input.readiness.cases - input.readiness.prior.cases,
+          priorPlacements: input.readiness.prior.placements,
+          priorHours: input.readiness.prior.hours,
+          priorCases: input.readiness.prior.cases,
           issuedById: issuer.id,
           signatoryName: issuer.user.name,
           signatoryTitle: title,

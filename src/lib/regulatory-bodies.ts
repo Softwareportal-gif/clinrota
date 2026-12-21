@@ -27,6 +27,22 @@ export const REGULATORY_BODIES: RegulatoryBody[] = [
     addressee: "The Registrar",
     address: "Accra",
   },
+  {
+    code: "PCGH",
+    short: "Pharmacy Council",
+    name: "Pharmacy Council, Ghana",
+    country: "GH",
+    addressee: "The Registrar",
+    address: "Accra",
+  },
+  {
+    code: "MDC",
+    short: "MDC",
+    name: "Medical and Dental Council, Ghana",
+    country: "GH",
+    addressee: "The Registrar",
+    address: "Accra",
+  },
 ];
 
 export function regulatoryBody(code: string): RegulatoryBody | undefined {

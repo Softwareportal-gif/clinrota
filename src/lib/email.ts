@@ -552,3 +552,33 @@ export function agencyInviteEmailHtml({
     </div>
   `;
 }
+
+// A short notice: heading, one or more paragraphs and an optional button.
+// Used for letter revocations, council decisions and the council digest.
+export function noticeEmailHtml({
+  heading,
+  greetingName,
+  paragraphs,
+  button,
+  list,
+}: {
+  heading: string;
+  greetingName?: string;
+  paragraphs: string[];
+  button?: { label: string; url: string };
+  list?: string[];
+}): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto;">
+      <h2>${escapeHtml(heading)}</h2>
+      ${greetingName ? `<p>Hi ${escapeHtml(greetingName)},</p>` : ""}
+      ${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("")}
+      ${list && list.length ? `<ul>${list.map((i) => `<li>${escapeHtml(i)}</li>`).join("")}</ul>` : ""}
+      ${
+        button
+          ? `<p><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#5A3BF0;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;">${escapeHtml(button.label)}</a></p>`
+          : ""
+      }
+    </div>
+  `;
+}

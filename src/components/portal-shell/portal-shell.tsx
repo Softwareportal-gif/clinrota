@@ -16,12 +16,15 @@ export function PortalShell({
   items,
   userName,
   subLabel,
+  switcher,
   children,
 }: {
   portalLabel: string;
   items: PortalNavItem[];
   userName: string;
   subLabel?: string;
+  // e.g. the programme switch for a coordinator of several programmes.
+  switcher?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -34,6 +37,7 @@ export function PortalShell({
           <Wordmark size={24} tone="onDark" />
           <span className="text-[11px] uppercase tracking-[0.03em] text-[#B9B5E0]">{portalLabel}</span>
         </div>
+        {switcher && <div className="px-2.5 pb-4">{switcher}</div>}
         <PortalSidebarNav items={items} />
         <div className="mt-auto flex items-center gap-2.5 border-t border-white/10 px-3 pt-3.5">
           <span
@@ -55,6 +59,7 @@ export function PortalShell({
           <Wordmark size={22} tone="onDark" />
           <span className="text-[11px] uppercase tracking-[0.03em] text-[#B9B5E0]">{portalLabel}</span>
         </div>
+        {switcher && <div className="px-4 pb-2">{switcher}</div>}
         <PortalMobileNav items={items} />
       </div>
 

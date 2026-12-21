@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Role } from "@/generated/prisma/client";
+import { coordinatesAny } from "@/lib/coordinator";
 
 export type MessagingContact = {
   id: string;
@@ -30,8 +31,8 @@ export function roleLabel(role: Role) {
 //   rotations;
 // - a supervisor: the students they supervise and those students'
 //   coordinators;
-// - a coordinator: their program's students, the supervisors on its
-//   rotations and its other coordinators.
+// - a clinical or academic coordinator: their current programme's
+//   students, the supervisors on its rotations and its other coordinators.
 // Super admins have no messaging. Deactivated accounts are never contacts.
 export async function getMessagingContacts(userId: string, role: Role): Promise<MessagingContact[]> {
   const contacts = new Map<string, MessagingContact>();
@@ -44,14 +45,14 @@ export async function getMessagingContacts(userId: string, role: Role): Promise<
     const student = await prisma.studentProfile.findUnique({ where: { userId }, include: { program: true } });
     if (!student) return [];
     const [coordinators, rotations] = await Promise.all([
-      prisma.user.findMany({ where: { ...activeUser, coordinatorProfile: { programId: student.programId } } }),
+      prisma.user.findMany({ where: { ...activeUser, coordinatorProfile: coordinatesAny([student.programId]) } }),
       prisma.rotation.findMany({
         where: { studentId: student.id, supervisor: { user: activeUser } },
         include: { clinicalSite: true, supervisor: { include: { user: true } } },
         orderBy: { startDate: "desc" },
       }),
     ]);
-    for (const u of coordinators) add({ id: u.id, name: u.name, role: u.role, detail: `Coordinator · ${student.program.name}` });
+    for (const u of coordinators) add({ id: u.id, name: u.name, role: u.role, detail: `${ROLE_LABEL[u.role]} · ${student.program.name}` });
     for (const r of rotations) {
       const u = r.supervisor.user;
       add({ id: u.id, name: u.name, role: u.role, detail: `Supervisor · ${r.clinicalSite.name}` });
@@ -70,13 +71,12 @@ export async function getMessagingContacts(userId: string, role: Role): Promise<
     }
     const programIds = [...new Set(rotations.map((r) => r.programId))];
     const coordinators = await prisma.user.findMany({
-      where: { ...activeUser, coordinatorProfile: { programId: { in: programIds } } },
-      include: { coordinatorProfile: { include: { program: true } } },
+      where: { ...activeUser, role: "COORDINATOR", coordinatorProfile: coordinatesAny(programIds) },
     });
     for (const u of coordinators) {
-      add({ id: u.id, name: u.name, role: u.role, detail: `Coordinator · ${u.coordinatorProfile!.program.name}` });
+      add({ id: u.id, name: u.name, role: u.role, detail: "Coordinator" });
     }
-  } else if (role === "COORDINATOR") {
+  } else if (role === "COORDINATOR" || role === "ACADEMIC_COORDINATOR") {
     const coordinator = await prisma.coordinatorProfile.findUnique({ where: { userId }, include: { program: true } });
     if (!coordinator) return [];
     const programId = coordinator.programId;
@@ -87,14 +87,14 @@ export async function getMessagingContacts(userId: string, role: Role): Promise<
         include: { clinicalSite: true, supervisor: { include: { user: true } } },
         orderBy: { startDate: "desc" },
       }),
-      prisma.user.findMany({ where: { ...activeUser, coordinatorProfile: { programId } } }),
+      prisma.user.findMany({ where: { ...activeUser, coordinatorProfile: coordinatesAny([programId]) } }),
     ]);
     for (const u of students) add({ id: u.id, name: u.name, role: u.role, detail: `Student · ${u.studentProfile!.studentIdNumber}` });
     for (const r of rotations) {
       const u = r.supervisor.user;
       add({ id: u.id, name: u.name, role: u.role, detail: `Supervisor · ${r.clinicalSite.name}` });
     }
-    for (const u of coordinators) add({ id: u.id, name: u.name, role: u.role, detail: `Coordinator · ${coordinator.program.name}` });
+    for (const u of coordinators) add({ id: u.id, name: u.name, role: u.role, detail: `${ROLE_LABEL[u.role]} · ${coordinator.program.name}` });
   }
 
   return [...contacts.values()].sort((a, b) => a.name.localeCompare(b.name));

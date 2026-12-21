@@ -3,26 +3,32 @@ import { councilCsv, councilLetterWhere, readCouncilFilters, type CouncilLetter 
 
 describe("readCouncilFilters", () => {
   it("defaults to issued letters, page 1", () => {
-    expect(readCouncilFilters({})).toEqual({ status: "ISSUED", schoolId: null, examination: null, q: null, page: 1 });
+    expect(readCouncilFilters({})).toEqual({ status: "ISSUED", schoolId: null, examination: null, decision: null, q: null, page: 1 });
   });
   it("reads and trims the filters, ignoring a bad page", () => {
-    expect(readCouncilFilters({ status: "REVOKED", school: "s1", exam: " May 2027 ", q: "  efua ", page: "-3" })).toEqual({
+    expect(readCouncilFilters({ status: "REVOKED", school: "s1", exam: " May 2027 ", decision: "QUERIED", q: "  efua ", page: "-3" })).toEqual({
       status: "REVOKED",
       schoolId: "s1",
       examination: "May 2027",
+      decision: "QUERIED",
       q: "efua",
       page: 1,
     });
-    expect(readCouncilFilters({ status: "anything", page: "4" })).toMatchObject({ status: "ISSUED", page: 4 });
+    expect(readCouncilFilters({ status: "anything", page: "4", decision: "BOGUS" })).toMatchObject({ status: "ISSUED", page: 4, decision: null });
   });
 });
 
 describe("councilLetterWhere", () => {
-  it("never leaves the council's own letters or active schools", () => {
-    const where = councilLetterWhere("NMC", { status: "ISSUED", schoolId: null, examination: null, q: "x" });
+  it("never leaves the council's own letters, and keeps suspended schools' letters", () => {
+    const where = councilLetterWhere("NMC", { status: "ISSUED", schoolId: null, examination: null, decision: null, q: "x" });
     expect(where.regulatoryBody).toBe("NMC");
-    expect(where.program).toEqual({ institution: { isActive: true } });
+    expect(where.program).toBeUndefined();
     expect(where.OR).toHaveLength(4);
+  });
+  it("filters by school and decision", () => {
+    const where = councilLetterWhere("NMC", { status: "ISSUED", schoolId: "s1", examination: null, decision: "REGISTERED", q: null });
+    expect(where.program).toEqual({ institutionId: "s1" });
+    expect(where.councilDecision).toBe("REGISTERED");
   });
 });
 
@@ -40,6 +46,11 @@ describe("councilCsv", () => {
       placements: 4,
       clinicalHours: 640.5,
       approvedCases: 120,
+      priorPlacements: 0,
+      priorHours: 0,
+      priorCases: 0,
+      councilDecision: "QUERIED",
+      councilNote: "Missing transcript",
     } as unknown as CouncilLetter;
     const [head, row] = councilCsv([letter]).trim().split("\r\n");
     expect(head.startsWith('"Reference","Verification code"')).toBe(true);
@@ -47,5 +58,6 @@ describe("councilCsv", () => {
     expect(row).toContain('"Licensure Examination, May 2027"');
     expect(row).toContain('"2027-04-30"');
     expect(row).toContain('"640.5"');
+    expect(row).toContain('"Queried by the council","Missing transcript"');
   });
 });
