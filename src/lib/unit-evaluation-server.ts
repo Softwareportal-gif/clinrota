@@ -1,7 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sendEmail, unitEvaluationRequestEmailHtml, type SendEmailResult } from "@/lib/email";
-import { formatDate } from "@/lib/format-date";
 import { dayEnd, dayStart, formatPeriod } from "@/lib/unit-evaluation";
 import { isValidToken, tokenRequestId, unitEvaluationUrl } from "@/lib/unit-evaluation-token";
 
@@ -35,7 +34,6 @@ export async function sendUnitEvaluationEmail(requestId: string, isReminder: boo
       siteName: request.rotation.clinicalSite.name,
       periodLabel: formatPeriod(request.periodStart, request.periodEnd),
       url: unitEvaluationUrl(request),
-      expiresLabel: formatDate(request.expiresAt),
       isReminder,
     }),
   });

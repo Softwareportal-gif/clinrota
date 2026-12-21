@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/require-role";
 import { getStudentProfileByUserId } from "@/lib/student";
 import { prisma } from "@/lib/prisma";
 import { loggableRotationWhere } from "@/lib/rotation-status";
-import { effectiveStatus, formatPeriod, STATUS_BADGE_CLASSES, STATUS_LABELS } from "@/lib/unit-evaluation";
+import { formatPeriod, STATUS_BADGE_CLASSES, STATUS_LABELS } from "@/lib/unit-evaluation";
 import { ACCENT, BORDER, INK, TEXT_SECONDARY } from "../dashboard-sections/colors";
 
 export const metadata: Metadata = { title: "Unit evaluations" };
@@ -50,7 +50,7 @@ export default async function UnitEvaluationsPage() {
       ) : (
         <ul className="divide-y rounded-2xl bg-white" style={{ border: `1px solid ${BORDER}`, borderColor: BORDER }}>
           {requests.map((r) => {
-            const status = effectiveStatus(r);
+            const status = r.status;
             return (
               <li key={r.id}>
                 <Link href={`/student/unit-evaluations/${r.id}`} className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-gray-50">

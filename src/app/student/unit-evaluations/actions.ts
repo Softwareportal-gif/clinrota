@@ -4,13 +4,14 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/require-role";
 import { getStudentProfileByUserId } from "@/lib/student";
 import { canLogAgainst, LOGGING_GRACE_DAYS } from "@/lib/rotation-status";
 import { normalizeWardName } from "@/lib/ward";
 import { consume, ipFrom, LIMITS } from "@/lib/rate-limit";
-import { dayEnd, dayStart, linkExpiry, MAX_PERIOD_DAYS, RESEND_COOLDOWN_MINUTES } from "@/lib/unit-evaluation";
+import { dayEnd, dayStart, MAX_PERIOD_DAYS, RESEND_COOLDOWN_MINUTES } from "@/lib/unit-evaluation";
 import { sendUnitEvaluationEmail } from "@/lib/unit-evaluation-server";
 
 export type UnitEvalFormState = { error?: string } | undefined;
@@ -90,7 +91,6 @@ export async function createUnitEvaluationRequest(
       status: { in: ["PENDING", "COMPLETED"] },
       periodStart: { lte: periodEnd },
       periodEnd: { gte: periodStart },
-      OR: [{ status: "COMPLETED" }, { expiresAt: { gt: new Date() } }],
     },
   });
   if (overlapping) {
@@ -111,7 +111,6 @@ export async function createUnitEvaluationRequest(
       periodEnd,
       evaluatorName: data.evaluatorName,
       evaluatorEmail: data.evaluatorEmail,
-      expiresAt: linkExpiry(),
       lastSentAt: new Date(),
       requestIp: meta.ip,
       requestUserAgent: meta.userAgent,
@@ -136,10 +135,9 @@ export async function resendUnitEvaluation(id: string): Promise<UnitEvalActionRe
   if (request.lastSentAt && Date.now() - request.lastSentAt.getTime() < RESEND_COOLDOWN_MINUTES * 60 * 1000) {
     return { error: `You can resend once every ${RESEND_COOLDOWN_MINUTES} minutes.` };
   }
-  // Resending also restarts the link's validity, so an expired one comes back.
   await prisma.unitEvaluationRequest.update({
     where: { id },
-    data: { lastSentAt: new Date(), expiresAt: linkExpiry(), reminderSentAt: null },
+    data: { lastSentAt: new Date(), reminderSentAt: null },
   });
   const sent = await sendUnitEvaluationEmail(id, false);
   revalidatePath(`/student/unit-evaluations/${id}`);
@@ -169,8 +167,10 @@ export async function updateUnitEvaluator(
       evaluatorEmail: parsed.data.evaluatorEmail,
       linkVersion: { increment: 1 },
       lastSentAt: new Date(),
-      expiresAt: linkExpiry(),
       reminderSentAt: null,
+      // A different evaluator starts from a blank form.
+      draft: Prisma.DbNull,
+      draftSavedAt: null,
     },
   });
   const sent = await sendUnitEvaluationEmail(id, false);

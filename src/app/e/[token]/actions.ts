@@ -3,11 +3,12 @@
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { consume, ipFrom, LIMITS } from "@/lib/rate-limit";
 import {
-  effectiveStatus,
   namesDiffer,
+  parseDraft,
   normalizePin,
   UNIT_EVALUATION_ITEMS,
   UNIT_EVALUATION_SCALE,
@@ -25,7 +26,7 @@ function text(formData: FormData, key: string, max: number): string {
 }
 
 // Public — the signed link in `token` is the only credential, so every
-// check (signature, status, expiry, ownership of each entry) happens here.
+// check (signature, status, ownership of each entry) happens here.
 export async function submitUnitEvaluation(
   token: string,
   _prev: SubmitUnitEvaluationState,
@@ -40,7 +41,7 @@ export async function submitUnitEvaluation(
 
   const request = await findRequestByToken(token);
   if (!request) return { error: "This link isn't valid." };
-  const status = effectiveStatus(request);
+  const status = request.status;
   if (status === "COMPLETED") redirect(`/e/${token}`);
   if (status !== "PENDING") return { error: "This evaluation can no longer be submitted." };
 
@@ -113,6 +114,8 @@ export async function submitUnitEvaluation(
         submitIp: ip,
         submitUserAgent: userAgent,
         flags,
+        draft: Prisma.DbNull,
+        draftSavedAt: null,
       },
     });
     if (claimed.count === 0) return null;
@@ -188,4 +191,26 @@ export async function submitUnitEvaluation(
   });
 
   redirect(`/e/${token}`);
+}
+
+export type SaveDraftResult = { ok: true; savedAt: string } | { ok: false; error: string };
+
+// Saves what the evaluator has entered so far, so reopening the link later
+// (even on another phone) picks up where they stopped. Nothing here is
+// final: submitUnitEvaluation checks everything again.
+export async function saveUnitEvaluationDraft(token: string, draft: unknown): Promise<SaveDraftResult> {
+  const request = await findRequestByToken(token);
+  if (!request || request.status !== "PENDING") return { ok: false, error: "closed" };
+  if (!(await consume(`unit-eval-draft:${request.id}`, LIMITS.unitEvaluationDraft))) {
+    return { ok: false, error: "busy" };
+  }
+  const parsed = parseDraft(draft);
+  if (!parsed) return { ok: false, error: "invalid" };
+
+  const savedAt = new Date();
+  const saved = await prisma.unitEvaluationRequest.updateMany({
+    where: { id: request.id, status: "PENDING", linkVersion: request.linkVersion },
+    data: { draft: parsed, draftSavedAt: savedAt },
+  });
+  return saved.count === 1 ? { ok: true, savedAt: savedAt.toISOString() } : { ok: false, error: "closed" };
 }

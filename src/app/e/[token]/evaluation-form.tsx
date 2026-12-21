@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { UNIT_EVALUATION_ITEMS, UNIT_EVALUATION_SCALE } from "@/lib/unit-evaluation";
-import { submitUnitEvaluation } from "./actions";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { parseDraft, UNIT_EVALUATION_ITEMS, UNIT_EVALUATION_SCALE, type UnitEvaluationDraft } from "@/lib/unit-evaluation";
+import { saveUnitEvaluationDraft, submitUnitEvaluation } from "./actions";
 
 type Entry = {
   id: string;
@@ -17,6 +17,16 @@ type Entry = {
 const card = "rounded-2xl border border-[#ECEBF5] bg-white p-6";
 const input = "mt-1 block w-full rounded-lg border border-[#ECEBF5] px-3 py-2 text-base sm:text-sm";
 
+// How long after the last change the answers are saved to Praxxt. A copy is
+// also kept on the device straight away, for when the network drops.
+const SAVE_DELAY_MS = 800;
+
+type SaveStatus = "idle" | "saving" | "saved" | "offline";
+
+function savedTime(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+}
+
 // Every field is controlled: React resets uncontrolled fields after a form
 // action, which would wipe a busy in-charge's answers on any server error.
 export function UnitEvaluationForm({
@@ -24,28 +34,161 @@ export function UnitEvaluationForm({
   studentName,
   unitName,
   defaultName,
+  requestId,
+  savedDraft,
+  savedAt,
   entries,
 }: {
   token: string;
   studentName: string;
   unitName: string;
   defaultName: string;
+  requestId: string;
+  savedDraft: UnitEvaluationDraft | null;
+  savedAt: string | null;
   entries: Entry[];
 }) {
   const [state, formAction, isPending] = useActionState(submitUnitEvaluation.bind(null, token), undefined);
-  const [decisions, setDecisions] = useState<Record<string, "approve" | "revise">>({});
-  const [entryComments, setEntryComments] = useState<Record<string, string>>({});
-  const [ratings, setRatings] = useState<Record<string, number>>({});
-  const [fullName, setFullName] = useState(defaultName);
-  const [rank, setRank] = useState("");
-  const [pin, setPin] = useState("");
-  const [comments, setComments] = useState("");
+  const [decisions, setDecisions] = useState<Record<string, "approve" | "revise">>(savedDraft?.decisions ?? {});
+  const [entryComments, setEntryComments] = useState<Record<string, string>>(savedDraft?.entryComments ?? {});
+  const [ratings, setRatings] = useState<Record<string, number>>(savedDraft?.ratings ?? {});
+  const [fullName, setFullName] = useState(savedDraft?.fullName || defaultName);
+  const [rank, setRank] = useState(savedDraft?.rank ?? "");
+  const [pin, setPin] = useState(savedDraft?.pin ?? "");
+  const [comments, setComments] = useState(savedDraft?.comments ?? "");
+  const [lastField, setLastField] = useState(savedDraft?.lastField ?? "");
   const [attest, setAttest] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>(savedAt ? "saved" : "idle");
+  const [lastSaved, setLastSaved] = useState<string | null>(savedAt);
+  const [resumed, setResumed] = useState(savedAt !== null);
+
+  const storageKey = `praxxt:unit-evaluation:${requestId}`;
+  const draft: UnitEvaluationDraft = { decisions, entryComments, ratings, fullName, rank, pin, comments, lastField };
+  const draftJson = JSON.stringify(draft);
+  const latestDraft = useRef(draftJson);
+  const savedJson = useRef(draftJson); // what Praxxt last stored
+  const unsaved = useRef(false);
+
+  // On opening: a copy kept on this device can be newer than Praxxt's (the
+  // page was closed, or the network dropped, before it saved). Then go back
+  // to the question they were on.
+  useEffect(() => {
+    let local: { savedAt?: number; draft?: unknown } | null = null;
+    try {
+      local = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    } catch {
+      local = null;
+    }
+    const serverTime = savedAt ? Date.parse(savedAt) : 0;
+    const newer = local && typeof local.savedAt === "number" && local.savedAt > serverTime ? parseDraft(local.draft) : null;
+    const current = newer ?? savedDraft;
+    if (newer) {
+      // Syncing from the device's storage, which React can't read on the server.
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setDecisions(newer.decisions);
+      setEntryComments(newer.entryComments);
+      setRatings(newer.ratings);
+      setFullName(newer.fullName || defaultName);
+      setRank(newer.rank);
+      setPin(newer.pin);
+      setComments(newer.comments);
+      setLastField(newer.lastField);
+      setResumed(true);
+      unsaved.current = true;
+      /* eslint-enable react-hooks/set-state-in-effect */
+    }
+    if (current?.lastField) {
+      const field = document.querySelector(`[name="${CSS.escape(current.lastField)}"]`);
+      field?.scrollIntoView({ block: "center" });
+    }
+    // Runs once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Every change: keep a copy on the device now, and save to Praxxt shortly after.
+  useEffect(() => {
+    latestDraft.current = draftJson;
+    if (draftJson === savedJson.current) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ savedAt: Date.now(), draft: JSON.parse(draftJson) }));
+    } catch {
+      // Private browsing or a full device: Praxxt's copy still saves.
+    }
+    unsaved.current = true;
+    const timer = setTimeout(async () => {
+      setSaveStatus("saving");
+      try {
+        const result = await saveUnitEvaluationDraft(token, JSON.parse(draftJson));
+        if (result.ok) {
+          savedJson.current = draftJson;
+          unsaved.current = latestDraft.current !== draftJson;
+          setLastSaved(result.savedAt);
+          setSaveStatus("saved");
+        } else {
+          setSaveStatus(result.error === "closed" ? "idle" : "offline");
+        }
+      } catch {
+        setSaveStatus("offline");
+      }
+    }, SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+    // draftJson captures every field.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftJson]);
+
+  // Leaving the page (locking the phone, switching apps), or the network
+  // coming back after a drop: save whatever isn't saved yet, straight away.
+  useEffect(() => {
+    const flush = () => {
+      if (!unsaved.current) return;
+      const json = latestDraft.current;
+      saveUnitEvaluationDraft(token, JSON.parse(json))
+        .then((result) => {
+          if (!result.ok) return;
+          savedJson.current = json;
+          unsaved.current = latestDraft.current !== json;
+          setLastSaved(result.savedAt);
+          setSaveStatus("saved");
+        })
+        .catch(() => {});
+    };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("online", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("online", flush);
+    };
+  }, [token]);
+
+  const trackField = (e: React.FocusEvent<HTMLFormElement>) => {
+    const name = (e.target as HTMLElement).getAttribute("name");
+    if (name && name !== "attest" && name !== lastField) setLastField(name);
+  };
 
   const approveAll = () => setDecisions(Object.fromEntries(entries.map((e) => [e.id, "approve" as const])));
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form
+      action={formAction}
+      onFocus={trackField}
+      onSubmit={() => {
+        try {
+          localStorage.removeItem(storageKey);
+        } catch {
+          // Nothing kept on the device.
+        }
+      }}
+      className="space-y-6"
+    >
+      {resumed && (
+        <p role="status" className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          Welcome back. We kept your answers from last time, so carry on where you stopped.
+        </p>
+      )}
+
       {entries.map((e) => (
         <input key={e.id} type="hidden" name="entryIds" value={e.id} />
       ))}
@@ -210,6 +353,13 @@ export function UnitEvaluationForm({
           </label>
         </div>
       </section>
+
+      <p className="text-center text-xs text-[#5E5C7A]" aria-live="polite" suppressHydrationWarning>
+        {saveStatus === "saving" && "Saving…"}
+        {saveStatus === "saved" && `Saved${lastSaved ? ` at ${savedTime(lastSaved)}` : ""}. You can close this page and come back to this link later.`}
+        {saveStatus === "offline" && "Saved on this phone only. It will save to Praxxt when you're back online."}
+        {saveStatus === "idle" && "Your answers save as you go."}
+      </p>
 
       {state?.error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
 

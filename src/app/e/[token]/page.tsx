@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/format-date";
-import { effectiveStatus, formatPeriod, openRequestWhere } from "@/lib/unit-evaluation";
+import { formatPeriod, openRequestWhere, parseDraft } from "@/lib/unit-evaluation";
 import { unitEvaluationToken } from "@/lib/unit-evaluation-token";
 import { findRequestByToken, unitEntriesWhere } from "@/lib/unit-evaluation-server";
 import { UnitEvaluationForm } from "./evaluation-form";
@@ -47,7 +47,7 @@ export default async function UnitEvaluationLinkPage({ params }: { params: Promi
     );
   }
 
-  const status = effectiveStatus(request);
+  const status = request.status;
   const rotation = await prisma.rotation.findUniqueOrThrow({
     where: { id: request.rotationId },
     include: {
@@ -111,12 +111,8 @@ export default async function UnitEvaluationLinkPage({ params }: { params: Promi
   if (status !== "PENDING") {
     return (
       <Shell>
-        <Notice title={status === "EXPIRED" ? "This link has expired" : "This request was withdrawn"}>
-          <p>
-            {status === "EXPIRED"
-              ? `Ask ${studentName} to send it again if you still want to evaluate them.`
-              : "There's nothing for you to do. Thank you."}
-          </p>
+        <Notice title="This request was withdrawn">
+          <p>There&apos;s nothing for you to do. Thank you.</p>
         </Notice>
       </Shell>
     );
@@ -146,7 +142,8 @@ export default async function UnitEvaluationLinkPage({ params }: { params: Promi
         </p>
         <p className="mt-3 text-sm text-[#5E5C7A]">
           Hi {request.evaluatorName}. {studentName} asked you to evaluate their time on your unit. It takes about 3 minutes and
-          you don&apos;t need an account. You can submit once.
+          you don&apos;t need an account. Your answers save as you go: if you&apos;re called away, close this page and open
+          the same link later to carry on where you stopped. You submit once, at the end.
         </p>
       </section>
       <UnitEvaluationForm
@@ -154,6 +151,9 @@ export default async function UnitEvaluationLinkPage({ params }: { params: Promi
         studentName={studentName}
         unitName={request.unitName}
         defaultName={request.evaluatorName}
+        requestId={request.id}
+        savedDraft={parseDraft(request.draft)}
+        savedAt={request.draftSavedAt?.toISOString() ?? null}
         entries={entries.map((e) => ({ ...e, occurredAt: formatDate(e.occurredAt) }))}
       />
     </Shell>

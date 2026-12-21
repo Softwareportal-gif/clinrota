@@ -4,46 +4,31 @@ import type { UnitEvaluationStatus } from "@/generated/prisma/client";
 // open a signed link (see unit-evaluation-token.ts). This file has no server
 // imports so the browser-side forms can share its constants.
 
-export const LINK_VALID_DAYS = 14;
 export const REMINDER_AFTER_HOURS = 48;
 export const RESEND_COOLDOWN_MINUTES = 10;
 export const MAX_PERIOD_DAYS = 31;
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export function linkExpiry(from: Date = new Date()): Date {
-  return new Date(from.getTime() + LINK_VALID_DAYS * DAY);
+// Links never expire: one keeps working until it's submitted, withdrawn, or
+// replaced by a link to a different evaluator. In-charges are busy and may
+// come back to it days later.
+export function openRequestWhere() {
+  return { status: "PENDING" as const };
 }
 
-// Database filter for requests whose link still works.
-export function openRequestWhere(now: Date = new Date()) {
-  return { status: "PENDING" as const, expiresAt: { gt: now } };
-}
-
-export type EffectiveUnitEvaluationStatus = UnitEvaluationStatus | "EXPIRED";
-
-export function effectiveStatus(
-  request: { status: UnitEvaluationStatus; expiresAt: Date },
-  now: Date = new Date()
-): EffectiveUnitEvaluationStatus {
-  if (request.status === "PENDING" && request.expiresAt.getTime() < now.getTime()) return "EXPIRED";
-  return request.status;
-}
-
-export const STATUS_LABELS: Record<EffectiveUnitEvaluationStatus, string> = {
+export const STATUS_LABELS: Record<UnitEvaluationStatus, string> = {
   PENDING: "Waiting for evaluator",
   COMPLETED: "Completed",
   CANCELLED: "Withdrawn",
   VOIDED: "Voided by coordinator",
-  EXPIRED: "Link expired",
 };
 
-export const STATUS_BADGE_CLASSES: Record<EffectiveUnitEvaluationStatus, string> = {
+export const STATUS_BADGE_CLASSES: Record<UnitEvaluationStatus, string> = {
   PENDING: "bg-amber-100 text-amber-800",
   COMPLETED: "bg-green-100 text-green-700",
   CANCELLED: "bg-gray-100 text-gray-600",
   VOIDED: "bg-red-100 text-red-700",
-  EXPIRED: "bg-gray-100 text-gray-600",
 };
 
 // The short weekly form — deliberately not the program's full rubric, which
@@ -74,6 +59,63 @@ export function parseRatings(value: unknown): UnitEvaluationRatings {
     if (typeof level === "number") out[key] = level;
   }
   return out;
+}
+
+// What the evaluator has filled in so far. Saved as they go, restored when
+// they reopen the link. Shared by the browser form and the server, which
+// re-checks everything when the evaluation is finally submitted.
+export type UnitEvaluationDraft = {
+  decisions: Record<string, "approve" | "revise">;
+  entryComments: Record<string, string>;
+  ratings: Record<string, number>;
+  fullName: string;
+  rank: string;
+  pin: string;
+  comments: string;
+  lastField: string;
+};
+
+const DRAFT_MAX_ENTRIES = 300;
+
+function draftText(value: unknown, max: number): string {
+  return typeof value === "string" ? value.slice(0, max) : "";
+}
+
+function draftRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+// Keeps only the fields and values the form can produce; anything else in a
+// saved draft is dropped.
+export function parseDraft(value: unknown): UnitEvaluationDraft | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const decisions: UnitEvaluationDraft["decisions"] = {};
+  for (const [id, d] of Object.entries(draftRecord(raw.decisions)).slice(0, DRAFT_MAX_ENTRIES)) {
+    if (id.length <= 64 && (d === "approve" || d === "revise")) decisions[id] = d;
+  }
+  const entryComments: UnitEvaluationDraft["entryComments"] = {};
+  for (const [id, c] of Object.entries(draftRecord(raw.entryComments)).slice(0, DRAFT_MAX_ENTRIES)) {
+    const text = draftText(c, 2000);
+    if (id.length <= 64 && text) entryComments[id] = text;
+  }
+  const ratings: UnitEvaluationDraft["ratings"] = {};
+  const maxLevel = UNIT_EVALUATION_SCALE[UNIT_EVALUATION_SCALE.length - 1].value;
+  for (const item of UNIT_EVALUATION_ITEMS) {
+    const level = draftRecord(raw.ratings)[item.key];
+    if (typeof level === "number" && Number.isInteger(level) && level >= 1 && level <= maxLevel) ratings[item.key] = level;
+  }
+  const lastField = draftText(raw.lastField, 80);
+  return {
+    decisions,
+    entryComments,
+    ratings,
+    fullName: draftText(raw.fullName, 100),
+    rank: draftText(raw.rank, 100),
+    pin: draftText(raw.pin, 30),
+    comments: draftText(raw.comments, 4000),
+    lastField: /^[A-Za-z0-9_-]*$/.test(lastField) ? lastField : "",
+  };
 }
 
 export function averageRating(ratings: UnitEvaluationRatings): number | null {

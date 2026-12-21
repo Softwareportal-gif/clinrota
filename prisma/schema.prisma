@@ -736,7 +736,10 @@ model UnitEvaluationRequest {
   // Part of the link's signature; bumped when the evaluator's email
   // changes, which retires every link sent before.
   linkVersion    Int                  @default(1)
-  expiresAt      DateTime
+  // The evaluator's answers so far, saved as they type, so a busy
+  // in-charge can stop and come back to the same link. Cleared on submit.
+  draft          Json?
+  draftSavedAt   DateTime?
   lastSentAt     DateTime?
   reminderSentAt DateTime?
 
@@ -764,7 +767,7 @@ model UnitEvaluationRequest {
   @@index([rotationId])
   @@index([studentId])
   @@index([evaluatorEmail])
-  @@index([status, expiresAt])
+  @@index([status])
 }
 
 // A student's assignment to a specific ward within one Rotation, and to the

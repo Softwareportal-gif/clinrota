@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { averageRating, effectiveStatus, formatPeriod, namesDiffer, normalizePin } from "@/lib/unit-evaluation";
+import { averageRating, formatPeriod, namesDiffer, normalizePin, parseDraft } from "@/lib/unit-evaluation";
 import { isValidToken, tokenRequestId, unitEvaluationToken } from "@/lib/unit-evaluation-token";
 
 beforeAll(() => {
@@ -38,14 +38,45 @@ describe("unit evaluation links", () => {
   });
 });
 
-describe("effectiveStatus", () => {
-  const now = new Date("2026-12-20T12:00:00Z");
-  it("treats an unused link past its expiry as expired", () => {
-    expect(effectiveStatus({ status: "PENDING", expiresAt: new Date("2026-12-19T00:00:00Z") }, now)).toBe("EXPIRED");
-    expect(effectiveStatus({ status: "PENDING", expiresAt: new Date("2026-12-21T00:00:00Z") }, now)).toBe("PENDING");
+describe("parseDraft", () => {
+  it("keeps the answers the form can produce", () => {
+    const draft = parseDraft({
+      decisions: { e1: "approve", e2: "revise" },
+      entryComments: { e2: "Add vitals" },
+      ratings: { conduct: 4, skills: 5 },
+      fullName: "Abena Mensah",
+      rank: "Ward In-charge",
+      pin: "RGN 12345",
+      comments: "Good week",
+      lastField: "rating_skills",
+    });
+    expect(draft).toEqual({
+      decisions: { e1: "approve", e2: "revise" },
+      entryComments: { e2: "Add vitals" },
+      ratings: { conduct: 4, skills: 5 },
+      fullName: "Abena Mensah",
+      rank: "Ward In-charge",
+      pin: "RGN 12345",
+      comments: "Good week",
+      lastField: "rating_skills",
+    });
   });
-  it("never expires a completed evaluation", () => {
-    expect(effectiveStatus({ status: "COMPLETED", expiresAt: new Date("2026-01-01T00:00:00Z") }, now)).toBe("COMPLETED");
+  it("drops anything else", () => {
+    const draft = parseDraft({
+      decisions: { e1: "delete" },
+      ratings: { conduct: 9, skills: 2.5, unknown: 3 },
+      fullName: 42,
+      comments: "x".repeat(5000),
+      lastField: "a\"]; alert(1)",
+      extra: "ignored",
+    });
+    expect(draft?.decisions).toEqual({});
+    expect(draft?.ratings).toEqual({});
+    expect(draft?.fullName).toBe("");
+    expect(draft?.comments).toHaveLength(4000);
+    expect(draft?.lastField).toBe("");
+    expect(parseDraft(null)).toBeNull();
+    expect(parseDraft([1, 2])).toBeNull();
   });
 });
 

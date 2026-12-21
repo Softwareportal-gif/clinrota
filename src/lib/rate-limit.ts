@@ -27,6 +27,8 @@ export const LIMITS = {
   // Unit evaluations: requests a student sends, and submissions per network address.
   unitEvaluationRequest: { limit: 20, windowMs: 24 * 60 * MINUTE },
   unitEvaluationSubmit: { limit: 30, windowMs: 60 * MINUTE },
+  // Autosaves while an evaluator types, per evaluation.
+  unitEvaluationDraft: { limit: 600, windowMs: 60 * MINUTE },
   // Praxxt Anatomy: new trial accounts per network address, and checkouts per user.
   anatomySignup: { limit: 5, windowMs: 60 * MINUTE },
   anatomyCheckout: { limit: 10, windowMs: 60 * MINUTE },

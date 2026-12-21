@@ -6,7 +6,7 @@ import { getStudentProfileByUserId } from "@/lib/student";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/format-date";
 import { BackLink } from "@/components/back-link";
-import { effectiveStatus, formatPeriod, LINK_VALID_DAYS, STATUS_BADGE_CLASSES, STATUS_LABELS } from "@/lib/unit-evaluation";
+import { formatPeriod, STATUS_BADGE_CLASSES, STATUS_LABELS } from "@/lib/unit-evaluation";
 import { unitEvaluationUrl } from "@/lib/unit-evaluation-token";
 import { unitEntriesWhere } from "@/lib/unit-evaluation-server";
 import { BORDER, INK, TEXT_SECONDARY } from "../../dashboard-sections/colors";
@@ -31,8 +31,8 @@ export default async function UnitEvaluationRequestPage({
   });
   if (!request) notFound();
 
-  const status = effectiveStatus(request);
-  const isOpen = status === "PENDING" || status === "EXPIRED";
+  const status = request.status;
+  const isOpen = status === "PENDING";
 
   const [waitingCount, decidedCount] = await Promise.all([
     prisma.logEntry.count({ where: { ...unitEntriesWhere(request), status: "SUBMITTED" } }),
@@ -111,8 +111,12 @@ export default async function UnitEvaluationRequestPage({
           )}
           {status === "PENDING" && (
             <div className="sm:col-span-2">
-              <dt className="text-xs font-semibold uppercase tracking-wide" style={{ color: TEXT_SECONDARY }}>Link expires</dt>
-              <dd className="mt-0.5" style={{ color: INK }}>{formatDate(request.expiresAt)}</dd>
+              <dt className="text-xs font-semibold uppercase tracking-wide" style={{ color: TEXT_SECONDARY }}>Link</dt>
+              <dd className="mt-0.5" style={{ color: INK }}>
+                {request.draftSavedAt
+                  ? `Started — your in-charge's answers were last saved ${formatDate(request.draftSavedAt)}. They can carry on from the same link.`
+                  : "Works until your in-charge submits. Their answers save as they go."}
+              </dd>
             </div>
           )}
         </dl>
@@ -129,12 +133,6 @@ export default async function UnitEvaluationRequestPage({
           />
           <ShareLink url={url} whatsappHref={`https://wa.me/?text=${encodeURIComponent(shareText)}`} />
         </section>
-      )}
-
-      {status === "EXPIRED" && (
-        <p className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm" style={{ color: TEXT_SECONDARY }}>
-          The link expired before it was used. Resend it to give your in-charge another {LINK_VALID_DAYS} days.
-        </p>
       )}
 
       {isOpen && (

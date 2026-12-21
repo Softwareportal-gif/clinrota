@@ -5,7 +5,7 @@ import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
 import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { UnitEvaluationCard } from "@/components/unit-evaluation-summary";
-import { effectiveStatus, formatPeriod, STATUS_BADGE_CLASSES, STATUS_LABELS } from "@/lib/unit-evaluation";
+import { formatPeriod, STATUS_BADGE_CLASSES, STATUS_LABELS } from "@/lib/unit-evaluation";
 import { EvaluationControls } from "./evaluation-controls";
 
 export const metadata: Metadata = { title: "Unit evaluations" };
@@ -103,7 +103,7 @@ export default async function CoordinatorUnitEvaluationsPage({
             <h2 className="mb-3 text-sm font-semibold text-gray-900">Waiting, withdrawn or voided ({others.length})</h2>
             <ul className="divide-y divide-gray-100 rounded-md border border-gray-200 bg-white">
               {others.map((r) => {
-                const status = effectiveStatus(r);
+                const status = r.status;
                 return (
                   <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                     <div className="min-w-0">

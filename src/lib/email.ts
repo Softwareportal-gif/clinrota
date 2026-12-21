@@ -240,7 +240,6 @@ export function unitEvaluationRequestEmailHtml({
   siteName,
   periodLabel,
   url,
-  expiresLabel,
   isReminder,
 }: {
   evaluatorName: string;
@@ -249,7 +248,6 @@ export function unitEvaluationRequestEmailHtml({
   siteName: string;
   periodLabel: string;
   url: string;
-  expiresLabel: string;
   isReminder: boolean;
 }): string {
   return `
@@ -265,7 +263,8 @@ export function unitEvaluationRequestEmailHtml({
         <a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 18px;background:#5A3BF0;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">Evaluate ${escapeHtml(studentName)}</a>
       </p>
       <p style="font-size:0.85em;color:#6b7280;">
-        This link works once and expires on ${escapeHtml(expiresLabel)}. If the button doesn't work, copy this link:
+        Your answers are saved as you go, so if you're called away you can come back to this link later and carry on.
+        It keeps working until you submit. If the button doesn't work, copy this link:
         ${escapeHtml(url)}
       </p>
       <p style="font-size:0.85em;color:#6b7280;">
