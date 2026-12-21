@@ -3,19 +3,5 @@
   "buildCommand": "npx prisma migrate deploy && if [ \"$SEED_DEMO_DATA\" = \"true\" ]; then SEED_ONLY_IF_EMPTY=true npm run db:seed; fi && npm run build",
   "regions": [
     "fra1"
-  ],
-  "crons": [
-    {
-      "path": "/api/cron/supervisor-digest",
-      "schedule": "0 7 * * *"
-    },
-    {
-      "path": "/api/cron/unit-evaluation-reminders",
-      "schedule": "0 8 * * *"
-    },
-    {
-      "path": "/api/cron/council-digest",
-      "schedule": "0 7 * * 1"
-    }
   ]
 }
