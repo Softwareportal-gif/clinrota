@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import {
   ROLE_HOME,
   isPublicAnatomyPage,
+  isPasswordResetPage,
   isPublicAuthPage,
   isSharedPath,
   isSignedLinkPage,
@@ -20,7 +21,7 @@ export default auth((req) => {
   const isLoggedIn = !!session?.user;
   const role = session?.user?.role;
   const isLoginPage = nextUrl.pathname === "/login";
-  if (isSignedLinkPage(nextUrl.pathname)) return NextResponse.next();
+  if (isSignedLinkPage(nextUrl.pathname) || isPasswordResetPage(nextUrl.pathname)) return NextResponse.next();
   // /help and /anatomy (and everything under them) are shared across every
   // role — a student and a coordinator both need to reach /help/tickets —
   // unlike every other section, which belongs to exactly one role's home

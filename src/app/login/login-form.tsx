@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { loginWithCredentials, loginWithMagicLink } from "./actions";
 
@@ -43,6 +44,11 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
             className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-base"
           />
         </div>
+        <p className="text-right text-sm">
+          <Link href="/login/forgot" className="font-medium text-blue-700 underline">
+            Forgot password?
+          </Link>
+        </p>
         {passwordState?.error && (
           <p className="text-sm text-red-600">{passwordState.error}</p>
         )}

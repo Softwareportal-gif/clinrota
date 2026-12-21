@@ -3,6 +3,7 @@ import { Wordmark } from "@/components/wordmark";
 import { LoginIllustration } from "@/components/login-illustration";
 import { LoginForm } from "./login-form";
 import { LoginTips } from "./login-tips";
+import { ResetDoneNotice } from "@/components/reset-done-notice";
 
 // Same palette as the public landing page (src/app/landing-page.tsx) —
 // kept as local constants here rather than a shared module since neither
@@ -15,9 +16,9 @@ const CANVAS = "#F8F7FF";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; reset?: string }>;
 }) {
-  const { callbackUrl } = await searchParams;
+  const { callbackUrl, reset } = await searchParams;
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[1fr_1.15fr]">
@@ -69,6 +70,7 @@ export default async function LoginPage({
             <p className="text-sm text-gray-500">Sign in to your clinical logbook</p>
           </div>
 
+          <ResetDoneNotice show={reset === "done"} />
           <LoginForm callbackUrl={callbackUrl} />
 
           <div className="mt-8 space-y-3 border-t border-gray-100 pt-6 text-sm text-gray-500">

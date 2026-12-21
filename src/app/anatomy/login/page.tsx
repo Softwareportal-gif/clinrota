@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { isAnatomyPublic, isAnatomySignupOpen } from "@/lib/anatomy/preview-access";
 import { BRAND, MarketingFrame } from "../marketing";
 import { AnatomyLoginForm } from "./anatomy-login-form";
+import { ResetDoneNotice } from "@/components/reset-done-notice";
 
 export const metadata: Metadata = { title: "Log in · Praxxt Anatomy" };
 // Depends on the session and launch settings, so never pre-rendered.
@@ -14,7 +15,8 @@ export const dynamic = "force-dynamic";
 // Praxxt Anatomy's own login, separate from the clinical platform's /login:
 // the two are sold separately, so an Anatomy customer never lands in the
 // clinical portal.
-export default async function AnatomyLoginPage() {
+export default async function AnatomyLoginPage({ searchParams }: { searchParams: Promise<{ reset?: string }> }) {
+  const { reset } = await searchParams;
   if (!isAnatomyPublic()) notFound();
   const session = await auth();
   if (session?.user) redirect("/anatomy");
@@ -48,6 +50,7 @@ export default async function AnatomyLoginPage() {
           <p className="mb-6 mt-1 text-sm" style={{ color: BRAND.body }}>
             Use the email and password for your Praxxt Anatomy account.
           </p>
+          <ResetDoneNotice show={reset === "done"} />
           <AnatomyLoginForm />
           <div className="mt-6 space-y-2 border-t pt-5 text-center text-sm" style={{ borderColor: BRAND.line, color: BRAND.body }}>
             {isAnatomySignupOpen() ? (
@@ -62,9 +65,9 @@ export default async function AnatomyLoginPage() {
             )}
             <p>
               Forgot your password?{" "}
-              <a href="mailto:hello@praxxt.com?subject=Praxxt%20Anatomy%20password" className="font-bold underline" style={{ color: BRAND.violet }}>
-                Contact us
-              </a>
+              <Link href="/login/forgot" className="font-bold underline" style={{ color: BRAND.violet }}>
+                Reset it
+              </Link>
             </p>
           </div>
         </div>

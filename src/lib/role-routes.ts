@@ -56,5 +56,11 @@ export function isSignedLinkPage(pathname: string): boolean {
 
 // Login pages besides /login that visitors without a session may open.
 export function isPublicAuthPage(pathname: string): boolean {
-  return pathname === "/admin/login";
+  return pathname === "/admin/login" || pathname === "/login/check-email";
+}
+
+// Forgot-password and reset pages: open signed in or not, since someone
+// signed in may also want a new password.
+export function isPasswordResetPage(pathname: string): boolean {
+  return pathname === "/login/forgot" || pathname === "/login/reset";
 }

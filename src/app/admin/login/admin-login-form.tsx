@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { loginAsAdmin } from "./actions";
 
@@ -22,6 +23,11 @@ export function AdminLoginForm() {
         </label>
         <input id="password" name="password" type="password" required autoComplete="current-password" className={input} />
       </div>
+      <p className="text-right text-sm">
+        <Link href="/login/forgot" className="font-semibold text-[#5A3BF0] underline">
+          Forgot password?
+        </Link>
+      </p>
       {state?.error && (
         <p role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
           {state.error}

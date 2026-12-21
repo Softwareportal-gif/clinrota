@@ -16,6 +16,9 @@ export const LIMITS = {
   loginIp: { limit: 50, windowMs: 15 * MINUTE },
   // Emailed sign-in links, per address.
   magicLinkEmail: { limit: 5, windowMs: 60 * MINUTE },
+  // Password-reset emails, per address and per network address.
+  passwordResetEmail: { limit: 5, windowMs: 60 * MINUTE },
+  passwordResetIp: { limit: 20, windowMs: 60 * MINUTE },
   contactForm: { limit: 5, windowMs: 60 * MINUTE },
   supportTicket: { limit: 10, windowMs: 60 * MINUTE },
   assistant: { limit: 15, windowMs: 10 * MINUTE },

@@ -25,12 +25,12 @@ export const LOGIN_ACCESS_FAQ: FaqItem[] = [
   {
     question: `I'm getting "Incorrect email or password"`,
     answer:
-      "Most Praxxt accounts don't actually have a password set — coordinators add students and supervisors by email only. If you've never explicitly set a password, use \"Email me a sign-in link\" on the login page instead of the password field — it signs you in directly from your inbox, no password needed. If you do have a password, double-check you're using the exact email address you were invited with and that Caps Lock isn't on (passwords are case-sensitive).",
+      "Many Praxxt accounts start without a password — coordinators add students and supervisors by email only. If you've never set one, choose \"Forgot password?\" on the login page to set one, or use \"Email me a sign-in link\" to sign in straight from your inbox. If you do have a password, double-check you're using the exact email address you were invited with and that Caps Lock isn't on (passwords are case-sensitive).",
   },
   {
     question: "I forgot my password",
     answer:
-      'There isn\'t a separate password-reset page yet, but you likely don\'t need one: on the login page, use "Email me a sign-in link" with your account\'s email address, and you\'ll be signed in without entering a password at all. If your program specifically set you up with a password and you\'d rather keep using one, contact your program coordinator — password resets go through them for now.',
+      'On the login page, choose "Forgot password?" and enter the email address your account uses. We\'ll email you a link to choose a new password; it works once and expires after an hour. The same steps set a password if you\'ve never had one. Check your spam folder if the email doesn\'t arrive within a few minutes.',
   },
   {
     question: "My account was just added but I can't log in yet",
