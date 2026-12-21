@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/require-role";
 import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { countryName } from "@/lib/countries";
-import { ANATOMY_LEARNERS_INSTITUTION_ID, SCHOOLS_ONLY, placeLine } from "@/lib/institutions";
+import { SCHOOLS_ONLY, placeLine } from "@/lib/institutions";
 import { formatDate } from "@/lib/format-date";
 
 export const metadata: Metadata = { title: "Schools" };
@@ -28,7 +28,7 @@ export default async function PraxxtSchoolsPage() {
       FROM "StudentProfile" s JOIN "Program" p ON p.id = s."programId" JOIN "User" u ON u.id = s."userId"
       WHERE u.status = 'ACTIVE'
       GROUP BY p."institutionId"`,
-    prisma.user.groupBy({ by: ["institutionId", "status"], where: { role: "SCHOOL_ADMIN", institutionId: { not: ANATOMY_LEARNERS_INSTITUTION_ID } }, _count: { _all: true } }),
+    prisma.user.groupBy({ by: ["institutionId", "status"], where: { role: "SCHOOL_ADMIN", institutionId: SCHOOLS_ONLY.id }, _count: { _all: true } }),
   ]);
   const students = new Map(studentCounts.map((r) => [r.institutionId, Number(r.n)]));
   const signedIn = new Map(activeCounts.map((r) => [r.institutionId, Number(r.n)]));

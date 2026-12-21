@@ -20,7 +20,7 @@ import { amountPaid, billableStudents, loadInvoice } from "@/lib/billing-server"
 import { invoiceFileName, renderInvoicePdf } from "@/lib/invoice-pdf";
 import { invoiceEmailHtml, sendEmail } from "@/lib/email";
 import { formatDate } from "@/lib/format-date";
-import { ANATOMY_LEARNERS_INSTITUTION_ID } from "@/lib/institutions";
+import { isNonSchool } from "@/lib/institutions";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -39,7 +39,7 @@ function refresh(invoiceId: string, institutionId: string) {
 export async function createInvoice(institutionId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const session = await requireRole("SUPER_ADMIN");
   const school = await prisma.institution.findUnique({ where: { id: institutionId } });
-  if (!school || school.id === ANATOMY_LEARNERS_INSTITUTION_ID) return { error: "School not found." };
+  if (!school || isNonSchool(school.id)) return { error: "School not found." };
 
   const text = (key: string) => String(formData.get(key) ?? "");
   const start = parseDay(text("periodStart"));

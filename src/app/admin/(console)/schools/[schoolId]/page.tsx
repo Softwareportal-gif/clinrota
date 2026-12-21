@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/require-role";
 import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { countryName } from "@/lib/countries";
-import { ANATOMY_LEARNERS_INSTITUTION_ID, placeLine } from "@/lib/institutions";
+import { isNonSchool, placeLine } from "@/lib/institutions";
 import { formatDate } from "@/lib/format-date";
 import { AdministratorsSection, ProgrammesSection } from "@/components/school/school-sections";
 import Link from "next/link";
@@ -24,7 +24,7 @@ export default async function PraxxtSchoolPage({
   const { schoolId } = await params;
   const flash = await searchParams;
   const school = await prisma.institution.findUnique({ where: { id: schoolId } });
-  if (!school || school.id === ANATOMY_LEARNERS_INSTITUTION_ID) notFound();
+  if (!school || isNonSchool(school.id)) notFound();
   const invoices = await prisma.invoice.findMany({
     where: { institutionId: school.id },
     select: INVOICE_ROW_SELECT,

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/require-role";
 import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
-import { ANATOMY_LEARNERS_INSTITUTION_ID } from "@/lib/institutions";
+import { isNonSchool } from "@/lib/institutions";
 import { moneyInputValue, parseDay, yearEnding, DEFAULT_DUE_DAYS } from "@/lib/billing";
 import { billableStudents, invoiceDefaults } from "@/lib/billing-server";
 import { toDateInputValue, formatDateRange } from "@/lib/format-date";
@@ -24,7 +24,7 @@ export default async function GenerateInvoicePage({
   const { schoolId } = await params;
   const query = await searchParams;
   const school = await prisma.institution.findUnique({ where: { id: schoolId } });
-  if (!school || school.id === ANATOMY_LEARNERS_INSTITUTION_ID) notFound();
+  if (!school || isNonSchool(school.id)) notFound();
 
   const today = parseDay(toDateInputValue(new Date()))!;
   const start = parseDay(query.start ?? "") ?? today;

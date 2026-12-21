@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/require-role";
 import { ROLE_HOME } from "@/lib/role-routes";
-import { ANATOMY_LEARNERS_INSTITUTION_ID } from "@/lib/institutions";
+import { isNonSchool } from "@/lib/institutions";
 
 export type SchoolScope = {
   userId: string;
@@ -29,7 +29,7 @@ export async function requireSchoolManager(institutionId?: string | null): Promi
   if (session.user.role === "SUPER_ADMIN") {
     await requireRole("SUPER_ADMIN");
     const school = institutionId ? await prisma.institution.findUnique({ where: { id: institutionId } }) : null;
-    if (!school || school.id === ANATOMY_LEARNERS_INSTITUTION_ID) redirect("/admin");
+    if (!school || isNonSchool(school.id)) redirect("/admin");
     return { userId: session.user.id, institutionId: school.id, isPraxxt: true, homePath: `/admin/schools/${school.id}` };
   }
   redirect(ROLE_HOME[session.user.role]);

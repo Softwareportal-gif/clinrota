@@ -525,3 +525,30 @@ export function eligibilityIssuedEmailHtml({
     </div>
   `;
 }
+
+// Sent when Praxxt adds a licensing council's staff member.
+export function agencyInviteEmailHtml({
+  name,
+  councilName,
+  loginUrl,
+}: {
+  name: string;
+  councilName: string;
+  loginUrl: string;
+}): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+      <h2>Your Praxxt council account</h2>
+      <p>Hi ${escapeHtml(name)},</p>
+      <p>
+        Praxxt has set up an account for you at the ${escapeHtml(councilName)}. Through it you can see
+        every eligibility letter schools on Praxxt have issued to the council, check each candidate's
+        clinical record, and download the letters.
+      </p>
+      <p>
+        To sign in, go to <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a> and use
+        "Email me a sign-in link" with this same email address.
+      </p>
+    </div>
+  `;
+}

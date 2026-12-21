@@ -9,6 +9,7 @@ export const ROLE_HOME: Record<Role, string> = {
   SCHOOL_ADMIN: "/school",
   LEARNER: "/anatomy", // signed up for Praxxt Anatomy only
   ACADEMIC_COORDINATOR: "/academic",
+  AGENCY: "/agency",
 };
 
 // Sections every signed-in role can reach, unlike the role homes above:

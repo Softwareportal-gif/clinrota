@@ -45,3 +45,11 @@ export async function requireProgrammeCoordinator() {
   });
   return { session, profile };
 }
+
+// A licensing council's staff member, with the council they work for.
+export async function requireAgency() {
+  const session = await requireRole("AGENCY");
+  const profile = await prisma.agencyProfile.findUnique({ where: { userId: session.user.id } });
+  if (!profile) redirect("/account-disabled");
+  return { session, profile };
+}

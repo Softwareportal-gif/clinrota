@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/require-role";
 import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { ProgramForm } from "@/components/school/program-form";
-import { ANATOMY_LEARNERS_INSTITUTION_ID } from "@/lib/institutions";
+import { isNonSchool } from "@/lib/institutions";
 
 export const metadata: Metadata = { title: "New programme" };
 
@@ -16,7 +16,7 @@ export default async function PraxxtNewProgramPage({ params }: { params: Promise
     prisma.institution.findUnique({ where: { id: schoolId } }),
     prisma.disciplineTemplate.findMany({ orderBy: { name: "asc" } }),
   ]);
-  if (!school || school.id === ANATOMY_LEARNERS_INSTITUTION_ID) notFound();
+  if (!school || isNonSchool(school.id)) notFound();
   return (
     <main className="min-h-screen bg-gray-50">
       <DashboardHeader back={{ href: `/admin/schools/${school.id}`, label: school.name }} title="New programme" />

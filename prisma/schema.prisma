@@ -22,6 +22,7 @@ enum Role {
   SCHOOL_ADMIN // a school's administrator: its programmes and clinical coordinators
   LEARNER // signed up for Praxxt Anatomy only
   ACADEMIC_COORDINATOR // a programme's academic coordinator: issues eligibility-to-board letters
+  AGENCY // staff of a licensing council (N&MC, AHPC): sees issued eligibility letters
 }
 
 // Onboarding lifecycle for an account created via bulk import (or, in
@@ -457,6 +458,7 @@ model User {
   studentProfile     StudentProfile?
   supervisorProfile  SupervisorProfile?
   coordinatorProfile CoordinatorProfile?
+  agencyProfile      AgencyProfile?
 
   // Praxxt Anatomy
   anatomySubscription AnatomySubscription?
@@ -1467,4 +1469,23 @@ model EligibilityLetter {
 
   @@index([studentId])
   @@index([regulatoryBody, status])
+}
+
+// ── Licensing councils ──────────────────────────────────────────────────
+// A council staff account (Role AGENCY), created by Praxxt. The council
+// sees every school's issued eligibility letters addressed to it; each
+// lookup is audit-logged. Council users belong to the shared
+// "regulatory-agencies" institution, which isn't a school.
+model AgencyProfile {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  // "NMC", "AHPC": see src/lib/regulatory-bodies.ts
+  regulatoryBody String
+  // e.g. "Deputy Registrar, Examinations"
+  jobTitle       String?
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([regulatoryBody])
 }
