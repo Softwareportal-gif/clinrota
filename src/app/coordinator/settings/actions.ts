@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireRole } from "@/lib/require-role";
+import { requireProgrammeCoordinator, requireRole } from "@/lib/require-role";
 import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
 import { cleanReferencePrefix } from "@/lib/placement-letter";
 
@@ -74,11 +74,10 @@ const letterSchema = z.object({
   letterRefPrefix: z.string().max(40),
 });
 
-// The coordinator's own details for the placement letters they sign, and
-// the programme's reference prefix.
+// A clinical or academic coordinator's own details for the letters they
+// sign, and the programme's reference prefix.
 export async function saveLetterSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
-  const session = await requireRole("COORDINATOR");
-  const coordinatorProfile = await getCoordinatorProfileByUserId(session.user.id);
+  const { profile: coordinatorProfile } = await requireProgrammeCoordinator();
 
   const parsed = letterSchema.safeParse({
     letterTitle: String(formData.get("letterTitle") ?? ""),
@@ -112,9 +111,14 @@ export async function saveLetterSettings(_prev: SettingsState, formData: FormDat
         ...(signatureDataUrl !== undefined && { signatureDataUrl }),
       },
     }),
-    prisma.program.update({ where: { id: coordinatorProfile.programId }, data: { letterRefPrefix: prefix } }),
+    // Left alone when the form has no prefix field (the academic
+    // coordinator's settings).
+    ...(formData.has("letterRefPrefix")
+      ? [prisma.program.update({ where: { id: coordinatorProfile.programId }, data: { letterRefPrefix: prefix } })]
+      : []),
   ]);
 
   revalidatePath("/coordinator/settings");
+  revalidatePath("/academic/settings");
   return { done: "Letter details saved." };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { addCoordinator, addSchoolAdmin, resendInvitation, type InviteState } from "./actions";
+import { addAcademicCoordinator, addCoordinator, addSchoolAdmin, resendInvitation, setIssuesEligibility, type InviteState } from "./actions";
 
 const inputClass = "mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-base";
 
@@ -59,6 +59,37 @@ function PersonForm({
 export function AddCoordinatorForm({ programId }: { programId: string }) {
   return (
     <PersonForm id={`coord-${programId}`} summary="+ Add clinical coordinator" submitLabel="Add coordinator" action={addCoordinator.bind(null, programId)} />
+  );
+}
+
+export function AddAcademicCoordinatorForm({ programId }: { programId: string }) {
+  return (
+    <PersonForm
+      id={`acad-${programId}`}
+      summary="+ Add academic coordinator"
+      submitLabel="Add academic coordinator"
+      action={addAcademicCoordinator.bind(null, programId)}
+    />
+  );
+}
+
+export function IssuesEligibilityToggle({ coordinatorProfileId, allowed }: { coordinatorProfileId: string; allowed: boolean }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <label className="inline-flex items-center gap-1.5 text-xs text-gray-600">
+      <input
+        type="checkbox"
+        checked={allowed}
+        disabled={pending}
+        onChange={(e) => {
+          const next = e.target.checked;
+          start(async () => setError((await setIssuesEligibility(coordinatorProfileId, next)).error ?? null));
+        }}
+      />
+      Also issues eligibility letters
+      {error && <span className="text-red-600">{error}</span>}
+    </label>
   );
 }
 

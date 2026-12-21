@@ -9,10 +9,15 @@ export function LetterSettingsForm({
   initial,
   signatureDataUrl,
   defaultPrefix,
+  titlePlaceholder = "Clinical Coordinator",
+  showPrefix = true,
 }: {
   initial: { letterTitle: string; phone: string; letterRefPrefix: string };
   signatureDataUrl: string | null;
   defaultPrefix: string;
+  titlePlaceholder?: string;
+  // The programme reference prefix is the clinical coordinator's to set.
+  showPrefix?: boolean;
 }) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveLetterSettings, undefined);
 
@@ -44,7 +49,7 @@ export function LetterSettingsForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="letterTitle" className="block text-sm font-medium text-gray-700">Your title on letters</label>
-          <input id="letterTitle" name="letterTitle" defaultValue={initial.letterTitle} placeholder="Clinical Coordinator" className={field} />
+          <input id="letterTitle" name="letterTitle" defaultValue={initial.letterTitle} placeholder={titlePlaceholder} className={field} />
         </div>
         <div>
           <label htmlFor="phone" className="block text-sm font-medium text-gray-700">Phone for enquiries</label>
@@ -52,14 +57,16 @@ export function LetterSettingsForm({
         </div>
       </div>
 
-      <div>
-        <label htmlFor="letterRefPrefix" className="block text-sm font-medium text-gray-700">Reference prefix</label>
-        <p className="mt-0.5 text-xs text-gray-500">
-          Letters are numbered {initial.letterRefPrefix || defaultPrefix}/CP/{new Date().getFullYear()}/001, 002, and so on. Leave empty to
-          use {defaultPrefix}.
-        </p>
-        <input id="letterRefPrefix" name="letterRefPrefix" defaultValue={initial.letterRefPrefix} placeholder={defaultPrefix} className={`${field} uppercase`} />
-      </div>
+      {showPrefix && (
+        <div>
+          <label htmlFor="letterRefPrefix" className="block text-sm font-medium text-gray-700">Reference prefix</label>
+          <p className="mt-0.5 text-xs text-gray-500">
+            Placement letters are numbered {initial.letterRefPrefix || defaultPrefix}/CP/{new Date().getFullYear()}/001, 002, and so on;
+            eligibility letters {initial.letterRefPrefix || defaultPrefix}/EL/…. Leave empty to use {defaultPrefix}.
+          </p>
+          <input id="letterRefPrefix" name="letterRefPrefix" defaultValue={initial.letterRefPrefix} placeholder={defaultPrefix} className={`${field} uppercase`} />
+        </div>
+      )}
 
       <div className="flex items-center gap-3">
         <button type="submit" disabled={pending} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">

@@ -16,6 +16,7 @@ const ROLE_LABEL: Record<Role, string> = {
   SUPER_ADMIN: "Praxxt",
   SCHOOL_ADMIN: "School administrator",
   LEARNER: "Learner",
+  ACADEMIC_COORDINATOR: "Academic coordinator",
 };
 
 export function roleLabel(role: Role) {

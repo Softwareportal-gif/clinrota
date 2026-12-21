@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { AddCoordinatorForm, AddSchoolAdminForm, ResendInvitationButton } from "./person-forms";
+import { AddAcademicCoordinatorForm, AddCoordinatorForm, AddSchoolAdminForm, IssuesEligibilityToggle, ResendInvitationButton } from "./person-forms";
 
 const STATUS_LABEL = { IMPORTED: "Not invited", INVITED: "Invited, not signed in yet", ACTIVE: "Signed in" } as const;
 const STATUS_TONE = { IMPORTED: "text-red-600", INVITED: "text-amber-700", ACTIVE: "text-green-700" } as const;
 
 function PersonLine({
   person,
+  extra,
 }: {
   person: { id: string; name: string; email: string; status: keyof typeof STATUS_LABEL; isActive: boolean };
+  extra?: React.ReactNode;
 }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -18,6 +20,7 @@ function PersonLine({
         {person.isActive ? STATUS_LABEL[person.status] : "Deactivated"}
       </span>
       {person.isActive && person.status !== "ACTIVE" && <ResendInvitationButton userId={person.id} />}
+      {extra}
     </li>
   );
 }
@@ -30,7 +33,7 @@ export async function ProgrammesSection({ schoolId, newProgramHref }: { schoolId
     include: {
       disciplineTemplate: { select: { name: true } },
       coordinatorProfiles: {
-        include: { user: { select: { id: true, name: true, email: true, status: true, isActive: true } } },
+        include: { user: { select: { id: true, name: true, email: true, status: true, isActive: true, role: true } } },
         orderBy: { user: { name: "asc" } },
       },
     },
@@ -47,6 +50,9 @@ export async function ProgrammesSection({ schoolId, newProgramHref }: { schoolId
     _count: { _all: true },
   });
   const total = new Map(counts.map((c) => [c.programId, c._count._all]));
+  type P = (typeof programs)[number];
+  const clinical = (p: P) => p.coordinatorProfiles.filter((c) => c.user.role === "COORDINATOR");
+  const academic = (p: P) => p.coordinatorProfiles.filter((c) => c.user.role === "ACADEMIC_COORDINATOR");
   const active = new Map(signedUp.map((c) => [c.programId, c._count._all]));
 
   return (
@@ -76,16 +82,34 @@ export async function ProgrammesSection({ schoolId, newProgramHref }: { schoolId
               </div>
               <p className="text-xs text-gray-500">Discipline template: {p.disciplineTemplate.name}</p>
               <p className="mt-2 text-xs font-medium uppercase tracking-wide text-gray-400">Clinical coordinators</p>
-              {p.coordinatorProfiles.length === 0 ? (
+              {clinical(p).length === 0 ? (
                 <p className="text-sm text-amber-700">None yet — add one so they can bring in the students.</p>
               ) : (
                 <ul className="mt-1 space-y-1">
-                  {p.coordinatorProfiles.map((c) => (
-                    <PersonLine key={c.id} person={c.user} />
+                  {clinical(p).map((c) => (
+                    <PersonLine
+                      key={c.id}
+                      person={c.user}
+                      extra={<IssuesEligibilityToggle coordinatorProfileId={c.id} allowed={c.issuesEligibility} />}
+                    />
                   ))}
                 </ul>
               )}
               <AddCoordinatorForm programId={p.id} />
+              <p className="mt-3 text-xs font-medium uppercase tracking-wide text-gray-400">Academic coordinator</p>
+              {academic(p).length === 0 ? (
+                <p className="text-sm text-gray-500">
+                  None. The academic coordinator issues students&apos; eligibility letters for the council.
+                  {clinical(p).some((c) => c.issuesEligibility) ? " A clinical coordinator issues them for now." : ""}
+                </p>
+              ) : (
+                <ul className="mt-1 space-y-1">
+                  {academic(p).map((c) => (
+                    <PersonLine key={c.id} person={c.user} />
+                  ))}
+                </ul>
+              )}
+              <AddAcademicCoordinatorForm programId={p.id} />
             </li>
           ))}
         </ul>

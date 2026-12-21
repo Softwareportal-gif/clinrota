@@ -30,7 +30,16 @@ export default async function CoordinatorLayout({ children }: { children: React.
     getCoordinatorProfileByUserId(session.user.id),
     totalUnreadMessages(session.user.id),
   ]);
-  const items = NAV_ITEMS.map((item) => (item.href === "/coordinator/messages" ? { ...item, badge: unread } : item));
+  const withBadges = NAV_ITEMS.map((item) => (item.href === "/coordinator/messages" ? { ...item, badge: unread } : item));
+  // Schools without a separate academic coordinator let a clinical
+  // coordinator issue eligibility letters too.
+  const items = coordinatorProfile.issuesEligibility
+    ? withBadges.flatMap((item) =>
+        item.href === "/coordinator/preference-cycles"
+          ? [item, { href: "/coordinator/eligibility", label: "Eligibility letters", icon: "clipboard" as const }]
+          : [item]
+      )
+    : withBadges;
   return (
     <PortalShell
       portalLabel="Coordinator portal"

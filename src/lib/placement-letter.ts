@@ -35,10 +35,11 @@ export function cleanReferencePrefix(input: string): string | null {
   return cleaned;
 }
 
-// PREFIX/CP/2027/014: CP for clinical placement, then a number counting up
-// within the programme and year.
-export function nextLetterReference(prefix: string, year: number, existing: string[]): string {
-  const stem = `${prefix}/CP/${year}/`;
+// PREFIX/CP/2027/014: the series (CP for clinical placement, EL for
+// eligibility), then a number counting up within the programme, series and
+// year.
+export function nextLetterReference(prefix: string, year: number, existing: string[], series: "CP" | "EL" = "CP"): string {
+  const stem = `${prefix}/${series}/${year}/`;
   const highest = existing.reduce((max, ref) => {
     if (!ref.startsWith(stem)) return max;
     const n = Number(ref.slice(stem.length));

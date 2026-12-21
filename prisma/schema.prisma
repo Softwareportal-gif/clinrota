@@ -21,6 +21,7 @@ enum Role {
   SUPER_ADMIN // Praxxt staff: the /admin portal across every school
   SCHOOL_ADMIN // a school's administrator: its programmes and clinical coordinators
   LEARNER // signed up for Praxxt Anatomy only
+  ACADEMIC_COORDINATOR // a programme's academic coordinator: issues eligibility-to-board letters
 }
 
 // Onboarding lifecycle for an account created via bulk import (or, in
@@ -162,6 +163,7 @@ model Program {
   studentImportBatches  StudentImportBatch[]
   invoiceLines          InvoiceLine[]
   placementLetters      PlacementLetter[]
+  eligibilityLetters    EligibilityLetter[]
   // e.g. "ACHS/NUR"; placement letter references start with it.
   letterRefPrefix       String?
 
@@ -535,6 +537,7 @@ model StudentProfile {
   invoiceLines          InvoiceLineStudent[]
   rotationPreferences   RotationPreference[]
   preferenceSubmissions PreferenceSubmission[]
+  eligibilityLetters    EligibilityLetter[]
 
   @@index([programId])
   @@index([cohortId])
@@ -585,18 +588,23 @@ model SupervisorProfile {
 }
 
 model CoordinatorProfile {
-  id               String  @id @default(uuid())
-  userId           String  @unique
-  programId        String
-  // Printed on the placement letters this coordinator signs.
-  letterTitle      String?
-  phone            String?
+  id                String  @id @default(uuid())
+  userId            String  @unique
+  programId         String
+  // A clinical coordinator who also issues eligibility letters (small
+  // schools without a separate academic coordinator). Academic
+  // coordinators (Role ACADEMIC_COORDINATOR) always can.
+  issuesEligibility Boolean @default(false)
+  // Printed on the letters this coordinator signs.
+  letterTitle       String?
+  phone             String?
   // PNG/JPG as a data URI, like the school logo.
-  signatureDataUrl String? @db.Text
+  signatureDataUrl  String? @db.Text
 
-  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  program Program           @relation(fields: [programId], references: [id])
-  letters PlacementLetter[]
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  program            Program             @relation(fields: [programId], references: [id])
+  letters            PlacementLetter[]
+  eligibilityLetters EligibilityLetter[]
 
   @@index([programId])
 }
@@ -1410,4 +1418,53 @@ model PlacementLetterStudent {
   rotation Rotation        @relation(fields: [rotationId], references: [id], onDelete: Cascade)
 
   @@id([letterId, rotationId])
+}
+
+// ── Eligibility letters ─────────────────────────────────────────────────
+// The school's statement that a student has completed their training and
+// may sit a regulatory body's licensing examination. Issued by an academic
+// coordinator; the body (N&MC, AHPC) sees only students with an issued
+// letter. Like placement letters, the signatory and the clinical record
+// are copied in when issued, so the letter never changes; it can only be
+// revoked.
+enum EligibilityLetterStatus {
+  ISSUED
+  REVOKED
+}
+
+model EligibilityLetter {
+  id               String                  @id @default(uuid())
+  studentId        String
+  programId        String
+  // "NMC", "AHPC": see src/lib/regulatory-bodies.ts
+  regulatoryBody   String
+  // e.g. "Licensure Examination, May 2027"
+  examination      String
+  // When the student completed the programme.
+  completedOn      DateTime
+  // ACHS/NUR/EL/2027/014
+  reference        String                  @unique
+  verifyCode       String                  @unique
+  status           EligibilityLetterStatus @default(ISSUED)
+  // The clinical record when issued.
+  placements       Int
+  clinicalHours    Float
+  approvedCases    Int
+  issuedById       String
+  signatoryName    String
+  signatoryTitle   String
+  signatoryPhone   String?
+  signatoryEmail   String
+  signatureDataUrl String?                 @db.Text
+  revokedAt        DateTime?
+  revokedById      String?
+  revokeReason     String?
+  createdAt        DateTime                @default(now())
+
+  student  StudentProfile     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  program  Program            @relation(fields: [programId], references: [id], onDelete: Cascade)
+  issuedBy CoordinatorProfile @relation(fields: [issuedById], references: [id])
+
+  @@index([studentId])
+  @@index([regulatoryBody, status])
 }

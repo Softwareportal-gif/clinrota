@@ -24,6 +24,7 @@ const ROLE_LABELS: Record<string, string> = {
   COORDINATOR: "a program coordinator",
   SUPER_ADMIN: "Praxxt staff",
   SCHOOL_ADMIN: "a school administrator",
+  ACADEMIC_COORDINATOR: "an academic coordinator",
 };
 
 function buildSystemPrompt(role: string | undefined): string {

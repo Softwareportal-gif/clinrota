@@ -3,18 +3,28 @@ import { prisma } from "@/lib/prisma";
 import { formatDateRange, formatDate } from "@/lib/format-date";
 import { normalizeVerifyCode } from "@/lib/placement-letter";
 import { CodeForm, VerifyShell } from "../shell";
+import { EligibilityResult, findEligibilityLetter } from "./eligibility-result";
 
 export const metadata: Metadata = {
-  title: "Placement letter check · Praxxt",
+  title: "Letter check · Praxxt",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
 
 // What a genuine letter says, so the reader can compare it with the paper
-// in front of them. Student IDs are left out; names are enough to compare.
+// in front of them. Placement letters leave student IDs out (names are
+// enough to compare); eligibility letters show the ID the council needs.
 export default async function VerifyCodePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const normalized = normalizeVerifyCode(decodeURIComponent(code));
+  const eligibility = normalized ? await findEligibilityLetter(normalized) : null;
+  if (eligibility) {
+    return (
+      <VerifyShell>
+        <EligibilityResult letter={eligibility} />
+      </VerifyShell>
+    );
+  }
   const letter = normalized
     ? await prisma.placementLetter.findUnique({
         where: { verifyCode: normalized },
@@ -35,7 +45,7 @@ export default async function VerifyCodePage({ params }: { params: Promise<{ cod
         <section className="space-y-4 rounded-2xl border border-red-200 bg-white p-6">
           <h1 className="text-lg font-bold text-red-800">No letter found</h1>
           <p className="text-sm text-[#5E5C7A]">
-            No placement letter was issued through Praxxt with the code {normalized ?? decodeURIComponent(code)}. Check the code and try
+            No letter was issued through Praxxt with the code {normalized ?? decodeURIComponent(code)}. Check the code and try
             again. If it still isn&apos;t found, the letter may not be genuine: contact the school.
           </p>
           <CodeForm />

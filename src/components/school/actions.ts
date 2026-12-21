@@ -35,7 +35,10 @@ function inviteEmail(user: { name: string; email: string; role: string }, label:
   const loginUrl = `${appBaseUrl()}/login`;
   return user.role === "SCHOOL_ADMIN"
     ? { subject: "Welcome to Praxxt", html: schoolAdminInviteEmailHtml({ adminName: user.name, schoolName: label, loginUrl }) }
-    : { subject: "You've been added to Praxxt", html: coordinatorInviteEmailHtml({ coordinatorName: user.name, programName: label, loginUrl }) };
+    : {
+        subject: "You've been added to Praxxt",
+        html: coordinatorInviteEmailHtml({ coordinatorName: user.name, programName: label, loginUrl, academic: user.role === "ACADEMIC_COORDINATOR" }),
+      };
 }
 
 // Emails the sign-in invitation and marks the account INVITED when it goes.
@@ -97,6 +100,19 @@ export async function createProgram(
 // A programme can't run until it has a clinical coordinator: they bring in
 // its students and supervisors.
 export async function addCoordinator(programId: string, _prev: InviteState, formData: FormData): Promise<InviteState> {
+  return addProgrammeCoordinator("COORDINATOR", programId, formData);
+}
+
+// The programme's academic coordinator, who issues eligibility letters.
+export async function addAcademicCoordinator(programId: string, _prev: InviteState, formData: FormData): Promise<InviteState> {
+  return addProgrammeCoordinator("ACADEMIC_COORDINATOR", programId, formData);
+}
+
+async function addProgrammeCoordinator(
+  role: "COORDINATOR" | "ACADEMIC_COORDINATOR",
+  programId: string,
+  formData: FormData
+): Promise<InviteState> {
   const target = await prisma.program.findUnique({ where: { id: programId }, select: { institutionId: true } });
   const scope = await requireSchoolManager(target?.institutionId);
   const program = await prisma.program.findFirst({ where: { id: programId, institutionId: scope.institutionId } });
@@ -112,7 +128,7 @@ export async function addCoordinator(programId: string, _prev: InviteState, form
   const user = await prisma.user.create({
     data: {
       institutionId: scope.institutionId,
-      role: "COORDINATOR",
+      role,
       name: person.name,
       email: person.email,
       status: "IMPORTED",
@@ -120,7 +136,13 @@ export async function addCoordinator(programId: string, _prev: InviteState, form
       coordinatorProfile: { create: { programId: program.id } },
     },
   });
-  await logAudit({ actorId: scope.userId, action: "COORDINATOR_ADDED", entityType: "User", entityId: user.id, afterData: { programId } });
+  await logAudit({
+    actorId: scope.userId,
+    action: role === "ACADEMIC_COORDINATOR" ? "ACADEMIC_COORDINATOR_ADDED" : "COORDINATOR_ADDED",
+    entityType: "User",
+    entityId: user.id,
+    afterData: { programId },
+  });
   const emailed = await sendInvite(user, program.name);
   revalidatePath(scope.homePath);
   return inviteMessage(person.name, emailed, !!person.password);
@@ -164,7 +186,7 @@ export async function resendInvitation(userId: string): Promise<{ ok: boolean; m
     include: { institution: true, coordinatorProfile: { include: { program: true } } },
   });
   const scope = await requireSchoolManager(target?.institutionId);
-  if (!target || target.institutionId !== scope.institutionId || !["COORDINATOR", "SCHOOL_ADMIN"].includes(target.role)) {
+  if (!target || target.institutionId !== scope.institutionId || !["COORDINATOR", "ACADEMIC_COORDINATOR", "SCHOOL_ADMIN"].includes(target.role)) {
     return { ok: false, message: "That person wasn't found." };
   }
   if (target.status === "ACTIVE") return { ok: false, message: `${target.name} has already signed in.` };
@@ -174,4 +196,26 @@ export async function resendInvitation(userId: string): Promise<{ ok: boolean; m
   return emailed
     ? { ok: true, message: `Invitation sent to ${target.email}.` }
     : { ok: false, message: "The email couldn't be sent. Check the email settings and try again." };
+}
+
+// Lets a clinical coordinator issue eligibility letters too, for schools
+// without a separate academic coordinator.
+export async function setIssuesEligibility(coordinatorProfileId: string, allowed: boolean): Promise<{ error?: string }> {
+  const target = await prisma.coordinatorProfile.findUnique({
+    where: { id: coordinatorProfileId },
+    include: { program: { select: { institutionId: true } }, user: { select: { role: true } } },
+  });
+  const scope = await requireSchoolManager(target?.program.institutionId);
+  if (!target || target.program.institutionId !== scope.institutionId || target.user.role !== "COORDINATOR") {
+    return { error: "Coordinator not found." };
+  }
+  await prisma.coordinatorProfile.update({ where: { id: target.id }, data: { issuesEligibility: allowed } });
+  await logAudit({
+    actorId: scope.userId,
+    action: allowed ? "ELIGIBILITY_ISSUER_GRANTED" : "ELIGIBILITY_ISSUER_REMOVED",
+    entityType: "CoordinatorProfile",
+    entityId: target.id,
+  });
+  revalidatePath(scope.homePath);
+  return {};
 }

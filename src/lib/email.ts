@@ -148,18 +148,23 @@ export function coordinatorInviteEmailHtml({
   coordinatorName,
   programName,
   loginUrl,
+  academic = false,
 }: {
   coordinatorName: string;
   programName: string;
   loginUrl: string;
+  academic?: boolean;
 }): string {
   return `
     <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
       <h2>You've been added to Praxxt</h2>
       <p>Hi ${escapeHtml(coordinatorName)},</p>
       <p>
-        You've been made a coordinator of ${escapeHtml(programName)} on Praxxt, so you can add its
-        students and supervisors and manage their placements.
+        ${
+          academic
+            ? `You've been made the academic coordinator of ${escapeHtml(programName)} on Praxxt, so you can issue its students' letters of eligibility for their licensing examinations.`
+            : `You've been made a coordinator of ${escapeHtml(programName)} on Praxxt, so you can add its students and supervisors and manage their placements.`
+        }
       </p>
       <p>
         To sign in, go to <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a> and use
@@ -488,6 +493,35 @@ export function placementPeriodOpenEmailHtml({
         </a>
       </p>
       <p style="color:#666;font-size:13px;">Places are limited at each hospital. Choices submitted earlier are considered first when a hospital fills up.</p>
+    </div>
+  `;
+}
+
+// Sent to a student when their eligibility letter is issued.
+export function eligibilityIssuedEmailHtml({
+  studentName,
+  bodyName,
+  examination,
+  letterUrl,
+}: {
+  studentName: string;
+  bodyName: string;
+  examination: string;
+  letterUrl: string;
+}): string {
+  return `
+    <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto;">
+      <h2>Your eligibility letter has been issued</h2>
+      <p>Hi ${escapeHtml(studentName)},</p>
+      <p>
+        Your school has issued your letter of eligibility for the ${escapeHtml(examination)}, addressed to the ${escapeHtml(bodyName)}.
+        The council can now see it.
+      </p>
+      <p>
+        <a href="${escapeHtml(letterUrl)}" style="display:inline-block;background:#5A3BF0;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;">
+          Download my letter
+        </a>
+      </p>
     </div>
   `;
 }
