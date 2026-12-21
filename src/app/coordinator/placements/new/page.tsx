@@ -17,9 +17,9 @@ export default async function NewPlacementBatchPage() {
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/coordinator/placements", label: "Bulk placement" }} title="New bulk placement" />
-      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="max-w-2xl space-y-6 px-4 py-8 sm:px-6">
         <div className="space-y-2 text-sm text-gray-600">
           <p>
             Upload your student list and Praxxt proposes a hospital for every student from their choices. Nothing is

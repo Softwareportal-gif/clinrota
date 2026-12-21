@@ -249,7 +249,7 @@ export function StudyPanel({
                   ({ready.credit.licence}).
                 </p>
                 <p>3D model: Z-Anatomy (CC BY-SA 4.0), based on BodyParts3D, The Database Center for Life Science (CC BY-SA 2.1 Japan).</p>
-                <p>{ready.reviewed ? "✓ Reviewed by Praxxt experts." : "This card has not yet been reviewed by Praxxt's clinical experts."}</p>
+                <p>{ready.reviewed ? "Reviewed by Praxxt experts." : "This card has not yet been reviewed by Praxxt's clinical experts."}</p>
               </div>
             )}
           </>

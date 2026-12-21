@@ -151,6 +151,25 @@ export const PORTAL_ICONS = {
       <path d="M20.5 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 20.5 12Z" />
     </Svg>
   ),
+  wallet: (p: IconProps) => (
+    <Svg {...p}>
+      <rect x="3" y="6" width="18" height="13" rx="2" />
+      <path d="M3 10h18" />
+      <path d="M16 14.5h2" />
+    </Svg>
+  ),
+  award: (p: IconProps) => (
+    <Svg {...p}>
+      <circle cx="12" cy="9" r="5.5" />
+      <path d="m8.5 13.5-1.5 7.5 5-2.5 5 2.5-1.5-7.5" />
+    </Svg>
+  ),
+  book: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" />
+      <path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19" />
+    </Svg>
+  ),
   help: (p: IconProps) => (
     <Svg {...p}>
       <circle cx="12" cy="12" r="8.5" />

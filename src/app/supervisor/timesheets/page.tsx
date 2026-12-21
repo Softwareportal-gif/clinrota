@@ -20,9 +20,9 @@ export default async function SupervisorTimesheetsPage() {
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Timesheets" userId={session.user.id} />
-      <div className="mx-auto max-w-3xl px-6 py-8">
+      <div className="max-w-3xl px-4 py-8 sm:px-6">
         {entries.length === 0 ? (
           <p className="text-sm text-gray-500">No timesheet entries yet.</p>
         ) : (

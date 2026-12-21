@@ -118,7 +118,7 @@ export function PaymentForm({
   const [state, action, pending] = useActionState(recordPayment.bind(null, invoiceId), undefined);
   return (
     <details className="rounded-md bg-gray-50">
-      <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-blue-600">+ Record a payment</summary>
+      <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-blue-600">Record a payment</summary>
       <form key={state?.ok ?? "payment"} action={action} className="grid gap-3 p-3 sm:grid-cols-2">
         <div>
           <label htmlFor="amount" className="block text-sm font-medium text-gray-700">Amount ({currency})</label>

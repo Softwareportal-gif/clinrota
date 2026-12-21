@@ -29,7 +29,7 @@ export function LogWizardSteps({ current }: { current: (typeof STEPS)[number]["k
             {i + 1}
           </span>
           {step.label}
-          {i < STEPS.length - 1 && <span className="text-gray-300">→</span>}
+          {i < STEPS.length - 1 && <span aria-hidden="true" className="h-px w-5 bg-gray-300" />}
         </li>
       ))}
     </ol>

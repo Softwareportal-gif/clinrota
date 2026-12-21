@@ -19,15 +19,15 @@ export default async function SitesPage() {
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Clinical sites" />
-      <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+      <div className="max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex justify-end">
           <Link
             href="/coordinator/sites/new"
             className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white"
           >
-            + Add site
+            Add site
           </Link>
         </div>
 

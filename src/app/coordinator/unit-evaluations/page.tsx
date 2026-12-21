@@ -44,9 +44,9 @@ export default async function CoordinatorUnitEvaluationsPage({
   );
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Unit evaluations" />
-      <div className="mx-auto max-w-4xl space-y-8 px-6 py-8">
+      <div className="max-w-4xl space-y-8 px-4 py-8 sm:px-6">
         <p className="text-sm text-gray-600">
           Students ask the in-charge of each unit they work on for an end-of-period evaluation. The in-charge uses a one-time
           link without an account, approves the cases logged on their unit, and rates the student. Evaluations with a

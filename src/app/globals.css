@@ -85,3 +85,12 @@ label:has(> input[type="checkbox"]:not(:disabled)),
 label:has(> input[type="radio"]:not(:disabled)) {
   cursor: pointer;
 }
+
+/* Expandable sections (<details>) open from a plain text link: no browser
+   disclosure triangle beside it. */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}

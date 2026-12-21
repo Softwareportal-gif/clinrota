@@ -22,7 +22,7 @@ export default async function LogbookPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold" style={{ color: INK }}>My Logbook</h1>
+          <h1 className="text-xl font-bold" style={{ color: INK }}>Logbook</h1>
           <p className="mt-1 text-sm" style={{ color: TEXT_SECONDARY }}>
             {entries.length} case{entries.length === 1 ? "" : "s"} logged
           </p>
@@ -32,7 +32,7 @@ export default async function LogbookPage() {
           className="rounded-md px-4 py-2 text-sm font-semibold text-white"
           style={{ backgroundColor: ACCENT }}
         >
-          + Log a case
+          Log a case
         </Link>
       </div>
 

@@ -18,16 +18,16 @@ export default async function PlacementBatchesPage() {
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Bulk placement" />
-      <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl text-sm text-gray-600">
             Place a whole class at once from an Excel list or their portal preferences. You check the proposals
             hospital by hospital, then post them; students are emailed when you post.
           </p>
           <Link href="/coordinator/placements/new" className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-            + New bulk placement
+            New bulk placement
           </Link>
         </div>
 

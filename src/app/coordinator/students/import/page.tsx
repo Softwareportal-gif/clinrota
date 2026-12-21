@@ -28,9 +28,9 @@ export default async function ImportStudentsPage() {
     : { academicYear: currentAcademicYear(), term: "Semester 1", startDate: "", endDate: "" };
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/coordinator/students", label: "Students" }} title="Import students" />
-      <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         <div className="space-y-2 text-sm text-gray-600">
           <p>
             Upload one CSV with all your students, across every level. Columns: <b>first name</b>,{" "}

@@ -1,14 +1,22 @@
 import { requireRole } from "@/lib/require-role";
-import { PortalShell, type PortalNavItem } from "@/components/portal-shell/portal-shell";
+import { PortalShell, type PortalNavSection } from "@/components/portal-shell/portal-shell";
 
-const NAV_ITEMS: PortalNavItem[] = [
-  { href: "/admin", label: "Schools", icon: "building", exact: true },
-  { href: "/admin/schools/new", label: "New school", icon: "file" },
-  { href: "/admin/billing", label: "Billing", icon: "list" },
-  { href: "/admin/agencies", label: "Licensing councils", icon: "shield" },
-  { href: "/admin/tickets", label: "Support tickets", icon: "ticket" },
-  { href: "/admin/anatomy", label: "Anatomy plans", icon: "target" },
-  { href: "/help", label: "Help", icon: "help" },
+const SECTIONS: PortalNavSection[] = [
+  {
+    label: "Customers",
+    items: [
+      { href: "/admin", label: "Schools", icon: "building", exact: true, match: ["/admin/schools"] },
+      { href: "/admin/agencies", label: "Licensing councils", icon: "shield" },
+      { href: "/admin/anatomy", label: "Anatomy plans", icon: "target" },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { href: "/admin/billing", label: "Billing", icon: "wallet", match: ["/admin/invoices"] },
+      { href: "/admin/tickets", label: "Support tickets", icon: "ticket" },
+    ],
+  },
 ];
 
 // Praxxt's own portal: every school on the platform, and the company's
@@ -16,7 +24,10 @@ const NAV_ITEMS: PortalNavItem[] = [
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await requireRole("SUPER_ADMIN");
   return (
-    <PortalShell portalLabel="Praxxt" items={NAV_ITEMS} userName={session.user.name ?? ""} subLabel="Praxxt team">
+    <PortalShell
+      portalLabel="Praxxt administration"
+      sections={SECTIONS}
+      footer={[{ href: "/help", label: "Help", icon: "help" }]} userName={session.user.name ?? ""} subLabel="Praxxt team">
       {children}
     </PortalShell>
   );

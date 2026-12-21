@@ -14,9 +14,9 @@ export default async function AcademicSettingsPage() {
     include: { program: { include: { institution: { select: { name: true } } } } },
   });
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Signature & details" />
-      <div className="mx-auto max-w-2xl px-6 py-8">
+      <div className="max-w-2xl px-4 py-8 sm:px-6">
         <section className="rounded-xl border border-gray-200 bg-white p-6">
           <h2 className="mb-1 text-base font-semibold text-gray-900">Eligibility letters</h2>
           <p className="mb-6 text-sm text-gray-600">

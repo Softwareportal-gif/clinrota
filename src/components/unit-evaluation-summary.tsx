@@ -72,7 +72,10 @@ export function UnitEvaluationCard({ item, detailed = false }: { item: UnitEvalu
       {detailed && openFlags.length > 0 && (
         <ul className="mt-3 space-y-1 rounded-md bg-amber-50 p-2 text-xs text-amber-800">
           {openFlags.map((f) => (
-            <li key={f}>⚠ {FLAG_LABELS[f] ?? f}</li>
+            <li key={f} className="flex items-start gap-2">
+              <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+              {FLAG_LABELS[f] ?? f}
+            </li>
           ))}
         </ul>
       )}

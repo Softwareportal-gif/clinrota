@@ -13,7 +13,7 @@ export default async function StudentProfilePage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-bold" style={{ color: INK }}>My Profile</h1>
+        <h1 className="text-xl font-bold" style={{ color: INK }}>My profile</h1>
         <p className="mt-1 text-sm" style={{ color: TEXT_SECONDARY }}>
           Keep your details up to date so coordinators and supervisors can reach you.
         </p>

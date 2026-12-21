@@ -149,7 +149,7 @@ export function InvoiceGenerator({
           ))}
           {visibleTaxRows < MAX_TAX_LINES && (
             <button type="button" onClick={() => setVisibleTaxRows((n) => n + 1)} className="mt-2 text-sm font-medium text-blue-600">
-              + Add tax
+              Add tax
             </button>
           )}
         </div>

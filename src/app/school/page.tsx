@@ -18,9 +18,9 @@ export default async function SchoolHomePage({ searchParams }: { searchParams: P
   const created = programCreated ? await prisma.program.findFirst({ where: { id: programCreated, institutionId: user.institution.id } }) : null;
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title={user.institution.name} />
-      <div className="mx-auto max-w-3xl space-y-8 px-6 py-8">
+      <div className="max-w-3xl space-y-8 px-4 py-8 sm:px-6">
         {created && (
           <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
             {created.name} has been created. Now add its clinical coordinator below.

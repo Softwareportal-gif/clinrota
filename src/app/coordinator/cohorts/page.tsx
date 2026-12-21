@@ -35,9 +35,9 @@ export default async function CohortsPage() {
     : { academicYear: currentAcademicYear(), term: "Semester 1", startDate: "", endDate: "" };
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Cohorts" />
-      <div className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6">
+      <div className="max-w-3xl space-y-8 px-4 py-8 sm:px-6">
         <p className="text-sm text-gray-600">
           Cohorts are {coordinatorProfile.program.name}&apos;s class groups, usually its year levels. Students are
           placed in a cohort when they&apos;re added, and you can filter and assign rotations by cohort.{" "}

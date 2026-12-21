@@ -23,12 +23,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const taxes = invoice.taxes as TaxLine[];
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader
         back={{ href: `/admin/schools/${invoice.institution.id}`, label: invoice.institution.name }}
         title={invoice.number ? `Invoice ${invoice.number}` : "Draft invoice"}
       />
-      <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+      <div className="max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <section className="flex flex-wrap items-start justify-between gap-4 rounded-lg border border-gray-200 bg-white p-5">
           <div className="space-y-1 text-sm text-gray-600">
             <div className="flex items-center gap-2">

@@ -10,9 +10,9 @@ export default async function SchoolNewProgramPage() {
   await requireRole("SCHOOL_ADMIN");
   const templates = await prisma.disciplineTemplate.findMany({ orderBy: { name: "asc" } });
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/school", label: "Programmes" }} title="New programme" />
-      <div className="mx-auto max-w-xl space-y-6 px-6 py-8">
+      <div className="max-w-xl space-y-6 px-4 py-8 sm:px-6">
         <ProgramForm templates={templates} institutionId={null} />
       </div>
     </main>

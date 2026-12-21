@@ -22,9 +22,9 @@ export default async function ComplianceQueuePage() {
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/coordinator/compliance", label: "Compliance" }} title="Pending compliance review" />
-      <div className="mx-auto max-w-3xl px-6 py-8">
+      <div className="max-w-3xl px-4 py-8 sm:px-6">
         <p className="mb-4 text-sm text-gray-500">
           {pending.length} document{pending.length === 1 ? "" : "s"} awaiting review
         </p>
@@ -48,9 +48,9 @@ export default async function ComplianceQueuePage() {
                 </div>
                 <Link
                   href={`/coordinator/compliance/review/${doc.id}`}
-                  className="shrink-0 text-sm font-medium text-blue-600 hover:underline"
+                  className="shrink-0 rounded-md border border-gray-300 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
                 >
-                  Review →
+                  Review
                 </Link>
               </li>
             ))}

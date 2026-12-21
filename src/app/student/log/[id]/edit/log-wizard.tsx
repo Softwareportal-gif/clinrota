@@ -168,7 +168,7 @@ export function LogWizard({
         <p>Saved.</p>
         {queuedMessage && <p className="text-amber-700">{queuedMessage}</p>}
         <a href="/student/logbook" className="font-medium text-blue-600 hover:underline">
-          Go to My logbook →
+          Go to my logbook
         </a>
       </div>
     );

@@ -9,7 +9,7 @@ export default async function SupervisorMessagesPage() {
   const session = await requireRole("SUPERVISOR");
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Messages" userId={session.user.id} />
       <div className="px-4 py-6 sm:px-6">
         <MessagesView basePath="/supervisor/messages" userId={session.user.id} role="SUPERVISOR" pane={{ kind: "inbox" }} />

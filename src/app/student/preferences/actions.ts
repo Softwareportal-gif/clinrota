@@ -62,7 +62,7 @@ export async function addPreference(
     return { error: err instanceof Error ? err.message : "Something went wrong." };
   }
 
-  revalidatePath("/student");
+  revalidatePath("/student", "layout");
   return { ok: true };
 }
 
@@ -82,7 +82,7 @@ export async function removePreference(preferenceId: string): Promise<ActionResu
   }
 
   await prisma.rotationPreference.delete({ where: { id: preferenceId } });
-  revalidatePath("/student");
+  revalidatePath("/student", "layout");
   return { ok: true };
 }
 
@@ -125,7 +125,7 @@ export async function movePreference(
     prisma.rotationPreference.update({ where: { id: a.id }, data: { rank: b.rank } }),
   ]);
 
-  revalidatePath("/student");
+  revalidatePath("/student", "layout");
   return { ok: true };
 }
 
@@ -150,6 +150,6 @@ export async function submitPreferences(cycleId: string): Promise<ActionResult> 
     update: {},
   });
 
-  revalidatePath("/student");
+  revalidatePath("/student", "layout");
   return { ok: true };
 }

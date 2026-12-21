@@ -2,7 +2,7 @@ import { requireRole } from "@/lib/require-role";
 import { getStudentProfileByUserId } from "@/lib/student";
 import { getStudentRecordData } from "@/lib/student-record";
 import { getPlacementSummaries } from "@/lib/placement-summary";
-import { getActiveCycleForStudent, getPreferenceStatus, isCycleLocked } from "@/lib/preference-cycle";
+import { getStudentPlacementPeriod, placementChoicesProps } from "@/lib/student-placement-period";
 import { getEffectiveDocStatus } from "@/lib/compliance-status";
 import { prisma } from "@/lib/prisma";
 import { WelcomeBanner } from "./dashboard-sections/welcome-banner";
@@ -18,10 +18,6 @@ import { EligibilityRecord } from "@/components/eligibility/eligibility-record";
 
 // The layout's "%s · Praxxt" template only reaches child pages, not this one.
 export const metadata: Metadata = { title: "Dashboard · Praxxt" };
-
-function fmtDeadline(d: Date) {
-  return formatDate(d);
-}
 
 // Priority-ordered — only the single most urgent thing surfaces in the
 // welcome banner nudge, not a stacked list; a student with several things
@@ -43,7 +39,7 @@ function computeNudge(params: {
     return `${parts.join(" and ")} need${total === 1 ? "s" : ""} your attention.`;
   }
   if (preferenceStatus === "DRAFT" && preferenceDeadline) {
-    return `Rank your rotation preferences by ${fmtDeadline(preferenceDeadline)}.`;
+    return `Choose the hospitals you would like for your placement by ${formatDate(preferenceDeadline)}.`;
   }
   return null;
 }
@@ -83,42 +79,12 @@ export default async function StudentDashboard() {
     ["MISSING", "EXPIRING_SOON", "EXPIRED", "REJECTED"].includes(d.status)
   ).length;
 
-  // Preferences
-  const cycle = await getActiveCycleForStudent(student.cohortId);
-  let shortlist: { id: string; clinicalSiteId: string; siteName: string; location: string | null; rank: number }[] = [];
-  let availableSites: { id: string; name: string; location: string | null }[] = [];
-  let submission: { submittedAt: Date } | null = null;
-
-  if (cycle) {
-    const [prefs, sub, allSites] = await Promise.all([
-      prisma.rotationPreference.findMany({
-        where: { cycleId: cycle.id, studentId: studentProfile.id },
-        include: { clinicalSite: true },
-        orderBy: { rank: "asc" },
-      }),
-      prisma.preferenceSubmission.findUnique({
-        where: { cycleId_studentId: { cycleId: cycle.id, studentId: studentProfile.id } },
-      }),
-      prisma.clinicalSite.findMany({
-        where: { institutionId: student.user.institutionId },
-        orderBy: { name: "asc" },
-      }),
-    ]);
-    shortlist = prefs.map((p) => ({
-      id: p.id,
-      clinicalSiteId: p.clinicalSiteId,
-      siteName: p.clinicalSite.name,
-      location: p.clinicalSite.location,
-      rank: p.rank,
-    }));
-    submission = sub;
-    const shortlistedIds = new Set(shortlist.map((s) => s.clinicalSiteId));
-    availableSites = allSites
-      .filter((s) => !shortlistedIds.has(s.id))
-      .map((s) => ({ id: s.id, name: s.name, location: s.location }));
-  }
-
-  const preferenceStatus = getPreferenceStatus(cycle, !!submission);
+  const period = await getStudentPlacementPeriod({
+    id: studentProfile.id,
+    cohortId: student.cohortId,
+    institutionId: student.user.institutionId,
+  });
+  const preferenceStatus = period.status;
   const hasActiveRotation = rotations.some((r) => canLogAgainst(r));
 
   const cohortLabel = student.cohort
@@ -129,31 +95,16 @@ export default async function StudentDashboard() {
     urgentDocCount,
     overdueChecklistCount,
     preferenceStatus,
-    preferenceDeadline: cycle && !isCycleLocked(cycle) ? cycle.submissionDeadline : null,
+    preferenceDeadline: period.open ? period.deadline : null,
   });
-  const attentionCount = urgentDocCount + overdueChecklistCount + (preferenceStatus === "DRAFT" ? 1 : 0);
 
   return (
     <>
-      <WelcomeBanner
-        name={student.user.name}
-        cohortLabel={cohortLabel}
-        nudge={nudge}
-        attentionCount={attentionCount}
-      />
+      <WelcomeBanner name={student.user.name} nudge={nudge} />
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
-          <RotationPreferencesSection
-            cycleId={cycle?.id ?? null}
-            status={preferenceStatus}
-            minSelections={cycle?.minSelections ?? 0}
-            maxSelections={cycle?.maxSelections ?? 0}
-            deadlineLabel={cycle ? fmtDeadline(cycle.submissionDeadline) : null}
-            submittedAtLabel={submission ? formatDate(submission.submittedAt) : null}
-            shortlist={shortlist}
-            availableSites={availableSites}
-          />
+          <RotationPreferencesSection {...placementChoicesProps(period)} />
 
           <MyPlacementsSection placements={placements} limit={3} />
         </div>

@@ -26,9 +26,9 @@ export default async function CompetenciesPage() {
   const reqByCompetency = new Map(requirements.map((r) => [r.competencyId, r]));
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Competencies" />
-      <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+      <div className="max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-gray-500">Program: {coordinatorProfile.program.name}</p>
           <Link

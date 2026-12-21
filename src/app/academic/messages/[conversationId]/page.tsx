@@ -14,7 +14,7 @@ export default async function AcademicMessagesPage({
   const { conversationId } = await params;
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Messages" />
       <div className="px-4 py-6 sm:px-6">
         <MessagesView basePath="/academic/messages" userId={session.user.id} role="ACADEMIC_COORDINATOR" pane={{ kind: "conversation", id: conversationId }} />

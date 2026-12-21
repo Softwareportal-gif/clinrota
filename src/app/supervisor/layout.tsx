@@ -3,7 +3,7 @@ import { getSupervisorProfileByUserId } from "@/lib/supervisor";
 import { prisma } from "@/lib/prisma";
 import { totalUnreadMessages } from "@/lib/messaging";
 import { unreadNotificationCount } from "@/lib/notifications";
-import { PortalShell, type PortalNavItem } from "@/components/portal-shell/portal-shell";
+import { inboxLinks, PortalShell, type PortalNavSection } from "@/components/portal-shell/portal-shell";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: { template: "%s · Praxxt", default: "Praxxt" } };
@@ -19,19 +19,23 @@ export default async function SupervisorLayout({ children }: { children: React.R
     unreadNotificationCount(session.user.id),
   ]);
 
-  const items: PortalNavItem[] = [
-    { href: "/supervisor", label: "Pending review", icon: "inbox", exact: true },
-    ...(isWardEligible ? [{ href: "/supervisor/ward-review", label: "Ward review", icon: "clipboard" } as const] : []),
-    { href: "/supervisor/messages", label: "Messages", icon: "messages", badge: unread },
-    { href: "/supervisor/notifications", label: "Notifications", icon: "bell", badge: unreadNotices },
-    { href: "/supervisor/timesheets", label: "Timesheets", icon: "clock" },
-    { href: "/help", label: "Help", icon: "help" },
+  const sections: PortalNavSection[] = [
+    {
+      label: "Review",
+      items: [
+        { href: "/supervisor", label: "Pending review", icon: "inbox", exact: true, match: ["/supervisor/evaluate", "/supervisor/review", "/supervisor/letters"] },
+        ...(isWardEligible ? [{ href: "/supervisor/ward-review", label: "Ward review", icon: "clipboard" } as const] : []),
+        { href: "/supervisor/timesheets", label: "Timesheets", icon: "clock" },
+      ],
+    },
   ];
 
   return (
     <PortalShell
-      portalLabel="Supervisor portal"
-      items={items}
+      portalLabel="Clinical supervisor"
+      sections={sections}
+      footer={[{ href: "/help", label: "Help", icon: "help" }]}
+      inbox={inboxLinks("/supervisor", { messages: unread, notifications: unreadNotices })}
       userName={session.user.name ?? ""}
       subLabel={supervisorProfile.professionalTitle ?? undefined}
     >

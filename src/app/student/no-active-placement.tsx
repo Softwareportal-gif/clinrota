@@ -41,7 +41,7 @@ export async function NoActivePlacement({ studentId, what }: { studentId: string
       <p className="mt-1 text-sm" style={{ color: TEXT_SECONDARY }}>{body}</p>
       {href && (
         <Link href={href} className="mt-3 inline-block text-sm font-semibold" style={{ color: ACCENT }}>
-          View placement →
+          View placement
         </Link>
       )}
     </section>

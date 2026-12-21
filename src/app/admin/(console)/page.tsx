@@ -40,9 +40,9 @@ export default async function PraxxtSchoolsPage() {
   const activeSchools = schools.filter((s) => s.isActive).length;
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Schools" />
-      <div className="mx-auto max-w-4xl space-y-6 px-6 py-8">
+      <div className="max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             ["Schools", activeSchools],
@@ -60,7 +60,7 @@ export default async function PraxxtSchoolsPage() {
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-gray-900">All schools</h2>
           <Link href="/admin/schools/new" className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-            + New school
+            New school
           </Link>
         </div>
 

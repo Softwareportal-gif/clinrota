@@ -35,9 +35,9 @@ export default async function PraxxtSchoolPage({
     : null;
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/admin", label: "Schools" }} title={school.name} />
-      <div className="mx-auto max-w-3xl space-y-8 px-6 py-8">
+      <div className="max-w-3xl space-y-8 px-4 py-8 sm:px-6">
         {flash.created && (
           <p
             className={`rounded-md border px-3 py-2 text-sm ${

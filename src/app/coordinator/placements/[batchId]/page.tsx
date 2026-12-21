@@ -107,9 +107,9 @@ export default async function PlacementBatchPage({
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/coordinator/placements", label: "Bulk placement" }} title="Check and post placements" />
-      <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         {justPosted > 0 && (
           <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
             Posted {justPosted} placement{justPosted === 1 ? "" : "s"}.{" "}
@@ -148,7 +148,7 @@ export default async function PlacementBatchPage({
           )}
           {skippedRows.length > 0 && (
             <details className="mt-3">
-              <summary className="cursor-pointer text-amber-700">
+              <summary className="cursor-pointer text-amber-700 underline underline-offset-2">
                 {skippedRows.filter((r) => r.kind === "skipped").length} row(s) skipped,{" "}
                 {skippedRows.filter((r) => r.kind === "warning").length} hospital name(s) not recognised
               </summary>

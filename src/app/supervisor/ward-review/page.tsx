@@ -28,9 +28,9 @@ export default async function WardReviewDashboard() {
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Ward review" userId={session.user.id} />
-      <div className="mx-auto max-w-3xl px-6 py-8">
+      <div className="max-w-3xl px-4 py-8 sm:px-6">
         <p className="mb-4 text-sm text-gray-500">
           Case entries submitted by students on wards where you&apos;re the ward supervisor.
         </p>

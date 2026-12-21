@@ -40,9 +40,9 @@ export default async function EditSitePage({ params }: { params: Promise<{ siteI
   const eligibleIds = new Set(eligibilities.map((e) => e.supervisorProfileId));
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/coordinator/sites", label: "Clinical sites" }} title={site.name} />
-      <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+      <div className="max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex items-center gap-3">
           <p className="text-sm text-gray-500">Contract status</p>
           <Badge label={SITE_STATUS_LABELS[status]} className={SITE_STATUS_BADGE_CLASSES[status]} />

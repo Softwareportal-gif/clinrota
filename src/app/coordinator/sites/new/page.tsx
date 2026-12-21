@@ -9,9 +9,9 @@ export default async function NewSitePage() {
   await requireRole("COORDINATOR");
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/coordinator/sites", label: "Clinical sites" }} title="Add clinical site" />
-      <div className="mx-auto max-w-3xl px-6 py-8">
+      <div className="max-w-3xl px-4 py-8 sm:px-6">
         <SiteForm />
       </div>
     </main>

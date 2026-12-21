@@ -42,9 +42,9 @@ export default async function AcademicStudentPage({ params }: { params: Promise<
   const casesBy = new Map(cases.map((c) => [c.rotationId, c._count._all]));
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/academic", label: "Eligibility letters" }} title={student.user.name} />
-      <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         <dl className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-xs text-gray-400">Student ID</dt>

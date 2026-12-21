@@ -33,7 +33,7 @@ export function RequiredDocumentsSection({ documents }: { documents: DocumentRow
   return (
     <section className="rounded-2xl bg-white p-6" style={{ border: `1px solid ${BORDER}` }}>
       <h2 className="text-base font-bold" style={{ color: INK }}>
-        Required Documents
+        Required documents
       </h2>
 
       {documents.length === 0 ? (
@@ -67,7 +67,7 @@ export function RequiredDocumentsSection({ documents }: { documents: DocumentRow
       )}
 
       <Link href="/student/compliance" className="mt-4 inline-block text-xs font-semibold" style={{ color: ACCENT }}>
-        View all documents →
+        View all documents
       </Link>
     </section>
   );

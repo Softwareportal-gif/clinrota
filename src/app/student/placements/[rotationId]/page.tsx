@@ -57,7 +57,7 @@ export default async function PlacementDetailPage({
             className="shrink-0 text-sm font-semibold"
             style={{ color: ACCENT }}
           >
-            Download my letter (PDF) →
+            Download letter (PDF)
           </a>
         </section>
       )}
@@ -112,7 +112,7 @@ export default async function PlacementDetailPage({
           className="shrink-0 text-sm font-semibold"
           style={{ color: ACCENT }}
         >
-          Request an evaluation →
+          Request an evaluation
         </Link>
       </section>
     </div>

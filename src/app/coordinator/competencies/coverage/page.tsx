@@ -68,9 +68,9 @@ export default async function CoverageReportPage({
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/coordinator/competencies", label: "Competencies" }} title="Competency coverage" />
-      <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
+      <div className="max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-gray-500">Program: {coordinatorProfile.program.name}</p>
           <div className="flex flex-wrap items-center gap-2">

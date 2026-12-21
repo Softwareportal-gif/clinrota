@@ -25,9 +25,9 @@ export default async function SchoolBillingPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Billing" />
-      <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+      <div className="max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <p className="text-sm text-gray-600">
           Praxxt is billed yearly for each student who has signed up. Open an invoice to download it.
           {owed.size > 0 && (

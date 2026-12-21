@@ -113,7 +113,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           )}
           {!session?.user && (
             <Link href="/anatomy/start" className="mt-2 rounded-full px-7 py-3.5 font-bold text-white transition hover:brightness-110" style={{ background: BRAND.warm }}>
-              {free ? "Try it free →" : "Start your free trial →"}
+              {free ? "Try it free" : "Start your free trial"}
             </Link>
           )}
           {error && ERRORS[error] && (

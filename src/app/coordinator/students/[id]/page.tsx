@@ -37,9 +37,9 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
   const compliantCount = compliance.filter((c) => isCompliant(c.status)).length;
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/coordinator/students", label: "Students" }} title={student.user.name} />
-      <div className="mx-auto max-w-4xl space-y-8 px-6 py-8">
+      <div className="max-w-4xl space-y-8 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-gray-200 bg-white p-4">
           <dl className="grid min-w-0 flex-1 grid-cols-1 gap-x-8 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
             <div>
@@ -173,7 +173,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
               href={`/coordinator/students/${student.id}/logbook`}
               className="text-sm text-blue-600 hover:underline"
             >
-              View full logbook →
+              View full logbook
             </Link>
           </div>
           <div className="flex flex-wrap items-center gap-3 rounded-md border border-gray-200 bg-white p-4">

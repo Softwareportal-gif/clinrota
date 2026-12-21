@@ -51,9 +51,9 @@ export default async function RotationPage({ params }: { params: Promise<{ id: s
     letterEntry || rotation.status === "CANCELLED" ? [] : await unletteredGroupFor(rotation.id, coordinatorProfile.programId);
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title={rotation.student.user.name} back={{ href: "/coordinator/rotations", label: "Rotations" }} />
-      <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+      <div className="max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <section className="rounded-xl border border-gray-200 bg-white p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>

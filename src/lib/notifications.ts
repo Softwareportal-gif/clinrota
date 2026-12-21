@@ -23,7 +23,7 @@ export function notificationHref(role: Role, type: string | null, id: string | n
     case "PlacementBatch":
       return role === "SUPERVISOR" ? "/supervisor" : role === "COORDINATOR" ? `/coordinator/placements/${id}` : null;
     case "PreferenceCycle":
-      return role === "STUDENT" ? "/student/preferences" : null;
+      return role === "STUDENT" ? "/student/placements" : null;
     case "ComplianceDocument":
       return role === "STUDENT" ? "/student/compliance" : null;
     case "WardAssignment":

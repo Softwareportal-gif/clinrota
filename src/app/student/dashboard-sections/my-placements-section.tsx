@@ -17,10 +17,12 @@ export function MyPlacementsSection({
   placements,
   limit,
   showHeading = true,
+  heading = "My placements",
 }: {
   placements: PlacementSummary[];
   limit?: number;
   showHeading?: boolean;
+  heading?: string;
 }) {
   const shown = limit ? placements.slice(0, limit) : placements;
 
@@ -28,16 +30,16 @@ export function MyPlacementsSection({
     <section className="rounded-2xl bg-white p-6" style={{ border: `1px solid ${BORDER}` }}>
       {showHeading && (
         <h2 className="text-base font-bold" style={{ color: INK }}>
-          My Placements
+          {heading}
         </h2>
       )}
 
       {shown.length === 0 ? (
-        <p className="mt-3 text-sm" style={{ color: TEXT_SECONDARY }}>
-          No placements yet — your coordinator will assign your first rotation once it&apos;s scheduled.
+        <p className={`${showHeading ? "mt-3" : ""} text-sm`} style={{ color: TEXT_SECONDARY }}>
+          No placements yet. Your placement appears here as soon as your coordinator posts it.
         </p>
       ) : (
-        <div className="mt-4 space-y-3">
+        <div className={`${showHeading ? "mt-4" : ""} space-y-3`}>
           {shown.map((p) => {
             const doneCount = p.checklist.filter((c) => c.done).length;
             const total = p.checklist.length;
@@ -49,7 +51,7 @@ export function MyPlacementsSection({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold" style={{ color: "#17153B" }}>
                       {p.siteName}
-                      {p.departmentName ? ` — ${p.departmentName}` : ""}
+                      {p.departmentName ? `, ${p.departmentName}` : ""}
                     </p>
                     <p className="truncate text-xs" style={{ color: TEXT_SECONDARY }}>
                       {formatDateRange(p.startDate, p.endDate)} · {p.supervisorName}
@@ -70,8 +72,8 @@ export function MyPlacementsSection({
                   <span className="text-xs" style={{ color: TEXT_SECONDARY }}>
                     {doneCount} of {total} tasks done
                   </span>
-                  <Link href={`/student/placements/${p.id}`} className="text-xs font-semibold" style={{ color: ACCENT }}>
-                    View to-do list →
+                  <Link href={`/student/placements/${p.id}`} className="text-xs font-semibold hover:underline" style={{ color: ACCENT }}>
+                    Open placement
                   </Link>
                 </div>
               </div>

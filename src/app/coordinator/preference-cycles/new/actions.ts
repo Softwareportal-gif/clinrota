@@ -109,7 +109,7 @@ export async function createPreferenceCycle(_prevState: FormState, formData: For
           deadline: due,
           minSelections: cycle.minSelections,
           maxSelections: cycle.maxSelections,
-          preferencesUrl: `${appBaseUrl()}/student/preferences`,
+          preferencesUrl: `${appBaseUrl()}/student/placements`,
         }),
       });
     }

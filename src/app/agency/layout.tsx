@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireAgency } from "@/lib/require-role";
 import { regulatoryBody } from "@/lib/regulatory-bodies";
 import { unreadNotificationCount } from "@/lib/notifications";
-import { PortalShell, type PortalNavItem } from "@/components/portal-shell/portal-shell";
+import { inboxLinks, PortalShell, type PortalNavSection } from "@/components/portal-shell/portal-shell";
 
 export const metadata: Metadata = { title: { template: "%s · Praxxt", default: "Praxxt" } };
 
@@ -13,14 +13,24 @@ export default async function AgencyLayout({ children }: { children: React.React
   const { session, profile } = await requireAgency();
   const body = regulatoryBody(profile.regulatoryBody);
   const unreadNotices = await unreadNotificationCount(session.user.id);
-  const NAV_ITEMS: PortalNavItem[] = [
-    { href: "/agency", label: "Candidates", icon: "users", exact: true },
-    { href: "/agency/sittings", label: "Examination sittings", icon: "calendar" },
-    { href: "/agency/notifications", label: "Notifications", icon: "bell", badge: unreadNotices },
-    { href: "/help", label: "Help", icon: "help" },
+  const sections: PortalNavSection[] = [
+    {
+      label: "Examinations",
+      items: [
+        { href: "/agency", label: "Candidates", icon: "users", exact: true, match: ["/agency/letters"] },
+        { href: "/agency/sittings", label: "Examination sittings", icon: "calendar" },
+      ],
+    },
   ];
   return (
-    <PortalShell portalLabel={body?.short ?? "Council"} items={NAV_ITEMS} userName={session.user.name ?? ""} subLabel={body?.name ?? profile.regulatoryBody}>
+    <PortalShell
+      portalLabel={body?.short ?? "Licensing council"}
+      sections={sections}
+      footer={[{ href: "/help", label: "Help", icon: "help" }]}
+      inbox={inboxLinks("/agency", { notifications: unreadNotices })}
+      userName={session.user.name ?? ""}
+      subLabel={body?.name ?? profile.regulatoryBody}
+    >
       {children}
     </PortalShell>
   );

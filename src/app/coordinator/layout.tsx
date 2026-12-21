@@ -3,27 +3,53 @@ import { coordinatorProgrammes, getCoordinatorProfileByUserId } from "@/lib/coor
 import { ProgrammeSwitch } from "@/components/programme-switch/programme-switch";
 import { totalUnreadMessages } from "@/lib/messaging";
 import { unreadNotificationCount } from "@/lib/notifications";
-import { PortalShell, type PortalNavItem } from "@/components/portal-shell/portal-shell";
+import { inboxLinks, PortalShell, type PortalNavItem, type PortalNavSection } from "@/components/portal-shell/portal-shell";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: { template: "%s · Praxxt", default: "Praxxt" } };
 
-const NAV_ITEMS: PortalNavItem[] = [
-  { href: "/coordinator", label: "Dashboard", icon: "home", exact: true },
-  { href: "/coordinator/students", label: "Students", icon: "users" },
-  { href: "/coordinator/cohorts", label: "Cohorts", icon: "layers" },
-  { href: "/coordinator/messages", label: "Messages", icon: "messages" },
-  { href: "/coordinator/notifications", label: "Notifications", icon: "bell" },
-  { href: "/coordinator/rotations", label: "Rotations", icon: "calendar" },
-  { href: "/coordinator/placements", label: "Bulk placement", icon: "pin" },
-  { href: "/coordinator/competencies", label: "Competencies", icon: "target" },
-  { href: "/coordinator/unit-evaluations", label: "Unit evaluations", icon: "inbox" },
-  { href: "/coordinator/compliance", label: "Compliance", icon: "shield" },
-  { href: "/coordinator/document-types", label: "Required documents", icon: "file" },
-  { href: "/coordinator/sites", label: "Clinical sites", icon: "building" },
-  { href: "/coordinator/preference-cycles", label: "Clinical placement", icon: "list" },
-  { href: "/coordinator/scoring-settings", label: "Scoring settings", icon: "sliders" },
-  { href: "/coordinator/settings", label: "Settings & letters", icon: "settings" },
+// Grouped by the job, not one long list. Pages without their own entry sit
+// under the item they belong to (match): bulk placement under Placements,
+// required documents and scoring under Settings.
+function sections(issuesEligibility: boolean): PortalNavSection[] {
+  return [
+    { items: [{ href: "/coordinator", label: "Dashboard", icon: "home", exact: true }] },
+    {
+      label: "Students",
+      items: [
+        { href: "/coordinator/students", label: "Students", icon: "users" },
+        { href: "/coordinator/cohorts", label: "Cohorts", icon: "layers" },
+        { href: "/coordinator/compliance", label: "Compliance", icon: "shield" },
+      ],
+    },
+    {
+      label: "Placements",
+      items: [
+        { href: "/coordinator/preference-cycles", label: "Placement periods", icon: "calendar" },
+        { href: "/coordinator/rotations", label: "Rotations", icon: "pin", match: ["/coordinator/placements"] },
+        { href: "/coordinator/sites", label: "Clinical sites", icon: "building" },
+      ],
+    },
+    {
+      label: "Assessment",
+      items: [
+        { href: "/coordinator/competencies", label: "Competencies", icon: "target" },
+        { href: "/coordinator/unit-evaluations", label: "Unit evaluations", icon: "inbox" },
+        // Schools without a separate academic coordinator let a clinical
+        // coordinator issue eligibility letters too.
+        ...(issuesEligibility ? [{ href: "/coordinator/eligibility", label: "Eligibility letters", icon: "award" } as const] : []),
+      ],
+    },
+  ];
+}
+
+const FOOTER: PortalNavItem[] = [
+  {
+    href: "/coordinator/settings",
+    label: "Settings",
+    icon: "settings",
+    match: ["/coordinator/scoring-settings", "/coordinator/document-types", "/coordinator/letters"],
+  },
   { href: "/help", label: "Help", icon: "help" },
 ];
 
@@ -34,27 +60,13 @@ export default async function CoordinatorLayout({ children }: { children: React.
     totalUnreadMessages(session.user.id),
     unreadNotificationCount(session.user.id),
   ]);
-  const withBadges = NAV_ITEMS.map((item) =>
-    item.href === "/coordinator/messages"
-      ? { ...item, badge: unread }
-      : item.href === "/coordinator/notifications"
-        ? { ...item, badge: unreadNotices }
-        : item
-  );
-  // Schools without a separate academic coordinator let a clinical
-  // coordinator issue eligibility letters too.
-  const items = coordinatorProfile.issuesEligibility
-    ? withBadges.flatMap((item) =>
-        item.href === "/coordinator/preference-cycles"
-          ? [item, { href: "/coordinator/eligibility", label: "Eligibility letters", icon: "clipboard" as const }]
-          : [item]
-      )
-    : withBadges;
   const programmes = await coordinatorProgrammes(coordinatorProfile);
   return (
     <PortalShell
-      portalLabel="Coordinator portal"
-      items={items}
+      portalLabel="Clinical coordinator"
+      sections={sections(coordinatorProfile.issuesEligibility)}
+      footer={FOOTER}
+      inbox={inboxLinks("/coordinator", { messages: unread, notifications: unreadNotices })}
       userName={session.user.name ?? ""}
       subLabel={coordinatorProfile.program.name}
       switcher={programmes.length > 1 ? <ProgrammeSwitch current={coordinatorProfile.programId} programmes={programmes} /> : undefined}

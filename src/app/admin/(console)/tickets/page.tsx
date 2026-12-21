@@ -20,9 +20,9 @@ export default async function AdminTicketsPage() {
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Support tickets" />
-      <div className="mx-auto max-w-4xl px-6 py-8">
+      <div className="max-w-4xl px-4 py-8 sm:px-6">
         {tickets.length === 0 ? (
           <p className="text-sm text-gray-500">No tickets yet.</p>
         ) : (

@@ -18,9 +18,9 @@ export default async function DocumentTypesPage() {
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Required document types" />
-      <div className="mx-auto max-w-2xl space-y-6 px-6 py-8">
+      <div className="max-w-2xl space-y-6 px-4 py-8 sm:px-6">
         <p className="text-sm text-gray-500">Program: {coordinatorProfile.program.name}</p>
 
         <AddForm />

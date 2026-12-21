@@ -18,9 +18,9 @@ export default async function PraxxtNewProgramPage({ params }: { params: Promise
   ]);
   if (!school || isNonSchool(school.id)) notFound();
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: `/admin/schools/${school.id}`, label: school.name }} title="New programme" />
-      <div className="mx-auto max-w-xl space-y-6 px-6 py-8">
+      <div className="max-w-xl space-y-6 px-4 py-8 sm:px-6">
         <ProgramForm templates={templates} institutionId={school.id} />
       </div>
     </main>

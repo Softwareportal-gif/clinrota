@@ -55,7 +55,7 @@ export function PendingReviewList({
                     {entry.submittedAt ? formatDate(entry.submittedAt) : "—"}
                   </p>
                 </div>
-                <span className="shrink-0 text-sm font-medium text-blue-600">Review →</span>
+                <span className="shrink-0 rounded-md border border-gray-300 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">Review</span>
               </Link>
             </li>
           ))}

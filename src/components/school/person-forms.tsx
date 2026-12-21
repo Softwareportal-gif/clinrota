@@ -70,7 +70,7 @@ function PersonForm({
 
 export function AddCoordinatorForm({ programId }: { programId: string }) {
   return (
-    <PersonForm id={`coord-${programId}`} summary="+ Add clinical coordinator" submitLabel="Add coordinator" action={addCoordinator.bind(null, programId)} />
+    <PersonForm id={`coord-${programId}`} summary="Add clinical coordinator" submitLabel="Add coordinator" action={addCoordinator.bind(null, programId)} />
   );
 }
 
@@ -78,7 +78,7 @@ export function AddAcademicCoordinatorForm({ programId }: { programId: string })
   return (
     <PersonForm
       id={`acad-${programId}`}
-      summary="+ Add academic coordinator"
+      summary="Add academic coordinator"
       submitLabel="Add academic coordinator"
       action={addAcademicCoordinator.bind(null, programId)}
     />
@@ -107,7 +107,7 @@ export function IssuesEligibilityToggle({ coordinatorProfileId, allowed }: { coo
 
 export function AddSchoolAdminForm({ institutionId }: { institutionId: string | null }) {
   return (
-    <PersonForm id={`admin-${institutionId ?? "own"}`} summary="+ Add administrator" submitLabel="Add administrator" action={addSchoolAdmin.bind(null, institutionId)} />
+    <PersonForm id={`admin-${institutionId ?? "own"}`} summary="Add administrator" submitLabel="Add administrator" action={addSchoolAdmin.bind(null, institutionId)} />
   );
 }
 

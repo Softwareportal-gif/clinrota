@@ -33,9 +33,9 @@ export default async function RotationsPage() {
   const withPhase = rotations.map((r) => ({ ...r, phase: rotationPhase(r, now) }));
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Rotations" />
-      <div className="mx-auto max-w-4xl space-y-8 px-6 py-8">
+      <div className="max-w-4xl space-y-8 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-gray-500">
             Program: {coordinatorProfile.program.name} · {rotations.length} rotation{rotations.length === 1 ? "" : "s"}
@@ -45,7 +45,7 @@ export default async function RotationsPage() {
               Import from CSV
             </Link>
             <Link href="/coordinator/rotations/new" className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-              + Assign rotations
+              Assign rotations
             </Link>
           </div>
         </div>

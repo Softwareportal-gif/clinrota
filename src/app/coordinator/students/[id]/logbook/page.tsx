@@ -32,9 +32,9 @@ export default async function StudentLogbookPage({ params }: { params: Promise<{
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: `/coordinator/students/${id}`, label: "Student record" }} title={`${student.user.name} — full logbook`} />
-      <div className="mx-auto max-w-3xl space-y-4 px-6 py-8">
+      <div className="max-w-3xl space-y-4 px-4 py-8 sm:px-6">
         <p className="text-sm text-gray-500">{entries.length} case{entries.length === 1 ? "" : "s"} logged</p>
 
         {entries.length === 0 ? (

@@ -324,9 +324,9 @@ export function ImportForm({ cohortDefaults }: { cohortDefaults: CohortDefaults 
             Imported {importResult.successCount} of {importResult.totalRows} rows
             {importResult.errorCount > 0 ? ` (${importResult.errorCount} excluded)` : ""}.
           </p>
-          <p>No invitations have been sent yet — that&apos;s a separate step.</p>
+          <p>No invitations have been sent yet; that&apos;s a separate step.</p>
           <Link href="/coordinator/students" className="font-medium text-blue-600 hover:underline">
-            Go to student roster to send invitations →
+            Go to Students to send invitations
           </Link>
         </div>
       )}

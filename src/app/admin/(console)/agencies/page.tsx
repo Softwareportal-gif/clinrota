@@ -32,9 +32,9 @@ export default async function AgenciesPage() {
   const issued = new Map(letterCounts.map((c) => [c.regulatoryBody, c._count._all]));
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Licensing councils" />
-      <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         <p className="max-w-2xl text-sm text-gray-600">
           Council staff see the eligibility letters schools issue to their council, across every school, and nothing else. Their searches,
           letters opened and exports are recorded below.

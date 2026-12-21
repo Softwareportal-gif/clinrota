@@ -65,9 +65,9 @@ export default async function ScoreDetailPage({
   const requirements = checkRequirements({ approvedHours, requiredHours, approvedCases, requiredCases });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/coordinator", label: "Dashboard" }} title="Score detail" />
-      <div className="mx-auto max-w-2xl space-y-6 px-6 py-8">
+      <div className="max-w-2xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">

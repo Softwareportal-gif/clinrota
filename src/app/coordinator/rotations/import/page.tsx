@@ -9,9 +9,9 @@ export default async function RotationImportPage() {
   await requireRole("COORDINATOR");
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Import rotation placements" />
-      <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="max-w-4xl space-y-6 px-4 py-8 sm:px-6">
 
         {/* Explainer */}
         <div className="rounded-lg border border-gray-200 bg-white p-5 text-sm text-gray-600 space-y-2">

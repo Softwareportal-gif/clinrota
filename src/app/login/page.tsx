@@ -82,7 +82,7 @@ export default async function LoginPage({
             <p>
               Representing a school or hospital?{" "}
               <Link href="/#contact" className="font-semibold underline" style={{ color: HIGHLIGHT }}>
-                Request a demo →
+                Request a demo
               </Link>
             </p>
             <p>

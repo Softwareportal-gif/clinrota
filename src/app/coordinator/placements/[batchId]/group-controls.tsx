@@ -77,7 +77,7 @@ function ProposalRow({
           )}
         </p>
         <p className="truncate text-xs text-gray-500">
-          {[row.detail, row.choiceNames.length ? `Choices ${SOURCE_LABEL[row.choiceSource]}: ${row.choiceNames.join(" → ")}` : SOURCE_LABEL.NONE]
+          {[row.detail, row.choiceNames.length ? `Choices ${SOURCE_LABEL[row.choiceSource]}: ${row.choiceNames.map((n, i) => `${i + 1}. ${n}`).join(", ")}` : SOURCE_LABEL.NONE]
             .filter(Boolean)
             .join(" · ")}
         </p>

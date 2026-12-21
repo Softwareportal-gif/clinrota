@@ -89,7 +89,7 @@ export async function getPlacementSummaries(studentId: string): Promise<Placemen
           detail: allDocsComplete
             ? "All verified"
             : `${docsNeedingAttention} of ${compliance.length} need${docsNeedingAttention === 1 ? "s" : ""} attention`,
-          actionLabel: "Upload documents →",
+          actionLabel: "Upload documents",
           actionHref: "/student/compliance",
         },
         {
@@ -99,7 +99,7 @@ export async function getPlacementSummaries(studentId: string): Promise<Placemen
             requiredHours !== null ? `${hoursText(hours)} of ${hoursText(requiredHours)} hours` : `${hoursText(hours)} hours`,
             closedNote
           ),
-          ...logAction("Log your hours →", "/student/timesheets"),
+          ...logAction("Log your hours", "/student/timesheets"),
         },
         {
           label: "Approved cases",
@@ -108,7 +108,7 @@ export async function getPlacementSummaries(studentId: string): Promise<Placemen
             requiredCases !== null ? `${cases} of ${requiredCases} cases` : `${cases} case${cases === 1 ? "" : "s"}`,
             closedNote
           ),
-          ...logAction("Log a case →", "/student/log/new"),
+          ...logAction("Log a case", "/student/log/new"),
         },
         {
           label: "Supervisor evaluation",

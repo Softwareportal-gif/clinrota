@@ -1,12 +1,15 @@
 import { requireRole } from "@/lib/require-role";
 import { prisma } from "@/lib/prisma";
-import { PortalShell, type PortalNavItem } from "@/components/portal-shell/portal-shell";
+import { PortalShell, type PortalNavSection } from "@/components/portal-shell/portal-shell";
 
-const NAV_ITEMS: PortalNavItem[] = [
-  { href: "/school", label: "Programmes", icon: "layers", exact: true },
-  { href: "/school/programs/new", label: "New programme", icon: "file" },
-  { href: "/school/billing", label: "Billing", icon: "list" },
-  { href: "/help", label: "Help", icon: "help" },
+const SECTIONS: PortalNavSection[] = [
+  {
+    label: "School",
+    items: [
+      { href: "/school", label: "Programmes", icon: "layers", exact: true, match: ["/school/programs"] },
+      { href: "/school/billing", label: "Billing", icon: "wallet" },
+    ],
+  },
 ];
 
 export default async function SchoolLayout({ children }: { children: React.ReactNode }) {
@@ -16,7 +19,10 @@ export default async function SchoolLayout({ children }: { children: React.React
     select: { institution: { select: { name: true } } },
   });
   return (
-    <PortalShell portalLabel="School admin" items={NAV_ITEMS} userName={session.user.name ?? ""} subLabel={user.institution.name}>
+    <PortalShell
+      portalLabel="School administrator"
+      sections={SECTIONS}
+      footer={[{ href: "/help", label: "Help", icon: "help" }]} userName={session.user.name ?? ""} subLabel={user.institution.name}>
       {children}
     </PortalShell>
   );

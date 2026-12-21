@@ -57,20 +57,20 @@ export default async function SupervisorDashboard() {
   });
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Pending review" userId={session.user.id} />
-      <div className="mx-auto max-w-3xl px-6 py-8">
+      <div className="max-w-3xl px-4 py-8 sm:px-6">
         {/* Ward review and timesheets are in the sidebar; only waiting ward
             cases are worth calling out here. */}
         {isWardEligible && wardPendingCount > 0 && (
           <Link
             href="/supervisor/ward-review"
-            className="mb-4 flex items-center justify-between gap-4 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 hover:bg-blue-100"
+            className="group mb-4 flex items-center justify-between gap-4 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 hover:bg-blue-100"
           >
             <span>
               {wardPendingCount} ward case{wardPendingCount === 1 ? "" : "s"} awaiting your review
             </span>
-            <span className="shrink-0 font-medium">Ward review →</span>
+            <span className="shrink-0 font-medium underline-offset-2 group-hover:underline">Ward review</span>
           </Link>
         )}
 

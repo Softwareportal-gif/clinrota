@@ -70,9 +70,13 @@ export async function EligibilityRecord({
           <li key={c.label} className="flex items-start gap-2 text-sm">
             <span
               aria-hidden="true"
-              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${c.done ? "bg-green-600" : "bg-gray-300"}`}
+              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-white ${c.done ? "bg-green-600" : "border border-gray-300 bg-white"}`}
             >
-              {c.done ? "✓" : ""}
+              {c.done && (
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="h-2.5 w-2.5">
+                  <path d="m3.5 8.5 3 3 6-7" />
+                </svg>
+              )}
             </span>
             <span>
               <span className="font-medium text-gray-900">{c.label}</span>

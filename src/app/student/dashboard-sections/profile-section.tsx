@@ -50,10 +50,10 @@ export function ProfileSection({
 
       <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
         <Link href="/student/profile" className="text-sm font-semibold" style={{ color: ACCENT }}>
-          Finish your profile →
+          Edit profile
         </Link>
         <a href="/student/profile/cv" download className="text-sm font-semibold" style={{ color: ACCENT }}>
-          Download my CV ↓
+          Download CV
         </a>
       </div>
     </section>

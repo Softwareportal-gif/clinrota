@@ -8,9 +8,9 @@ export const metadata: Metadata = { title: "New school" };
 export default async function NewSchoolPage() {
   await requireRole("SUPER_ADMIN");
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader back={{ href: "/admin", label: "Schools" }} title="New school" />
-      <div className="mx-auto max-w-2xl space-y-6 px-6 py-8">
+      <div className="max-w-2xl space-y-6 px-4 py-8 sm:px-6">
         <NewSchoolForm />
       </div>
     </main>

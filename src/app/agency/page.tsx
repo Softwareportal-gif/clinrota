@@ -51,9 +51,9 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
   };
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Candidates" />
-      <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
+      <div className="max-w-6xl space-y-5 px-4 py-8 sm:px-6">
         <p className="max-w-3xl text-sm text-gray-600">
           Every letter of eligibility schools on Praxxt have issued to the {body?.name ?? "council"}. Hours and cases are those the candidate&apos;s
           clinical supervisors approved, as recorded when the letter was issued, plus any earlier training the school certified. Searches, letters opened and exports are recorded.
@@ -163,9 +163,9 @@ export default async function AgencyHome({ searchParams }: { searchParams: Promi
 
         {pages > 1 && (
           <nav className="flex items-center gap-3 text-sm" aria-label="Pages">
-            {filters.page > 1 && <Link href={`/agency${query({ page: filters.page - 1 })}`} className="text-blue-600 hover:underline">← Previous</Link>}
+            {filters.page > 1 && <Link href={`/agency${query({ page: filters.page - 1 })}`} className="text-blue-600 hover:underline">Previous</Link>}
             <span className="text-gray-500">Page {filters.page} of {pages}</span>
-            {filters.page < pages && <Link href={`/agency${query({ page: filters.page + 1 })}`} className="text-blue-600 hover:underline">Next →</Link>}
+            {filters.page < pages && <Link href={`/agency${query({ page: filters.page + 1 })}`} className="text-blue-600 hover:underline">Next</Link>}
           </nav>
         )}
       </div>

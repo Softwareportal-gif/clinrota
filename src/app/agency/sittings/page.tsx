@@ -19,9 +19,9 @@ export default async function SittingsPage() {
     include: { _count: { select: { letters: true } } },
   });
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Examination sittings" />
-      <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6">
+      <div className="max-w-3xl space-y-5 px-4 py-8 sm:px-6">
         <p className="text-sm text-gray-600">
           Open a sitting for each examination the {body?.name ?? "council"} runs. While a sitting is open, schools choose it when they
           issue letters, so you can filter candidates by sitting. Close it once its entries are done.

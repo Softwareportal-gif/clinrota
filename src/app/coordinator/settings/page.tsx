@@ -20,9 +20,9 @@ export default async function SettingsPage() {
   ]);
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="pb-12">
       <DashboardHeader title="Settings" />
-      <div className="mx-auto max-w-2xl px-6 py-8 space-y-6">
+      <div className="max-w-2xl space-y-6 px-4 py-8 sm:px-6">
         <section className="rounded-xl border border-gray-200 bg-white p-6">
           <h2 className="text-base font-semibold text-gray-900 mb-1">Placement letters</h2>
           <p className="text-sm text-gray-600 mb-6">
