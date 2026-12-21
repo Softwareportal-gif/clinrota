@@ -80,7 +80,9 @@ export async function createProgram(
   if (!name) return { error: "Programme name is required." };
   if (!disciplineTemplateId) return { error: "Select a discipline template." };
   const template = await prisma.disciplineTemplate.findUnique({ where: { id: disciplineTemplateId } });
-  if (!template) return { error: "That discipline template no longer exists." };
+  if (!template || (template.institutionId && template.institutionId !== scope.institutionId)) {
+    return { error: "That discipline template no longer exists." };
+  }
   const duplicate = await prisma.program.findFirst({
     where: { institutionId: scope.institutionId, name: { equals: name, mode: "insensitive" } },
   });

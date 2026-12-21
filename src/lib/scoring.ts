@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { parseRubric, rubricPercent } from "@/lib/discipline-template";
+import { evaluationTemplate } from "@/lib/evaluation-criteria";
 import { checkRequirements, isSoapComplete } from "@/lib/rotation-requirements";
 
 // ── Tunable constants ───────────────────────────────────────────────────
@@ -68,12 +69,12 @@ export async function computeRotationScore(rotationId: string): Promise<ScoreRes
   // percentage, then averaged. ──
   const evaluation = await prisma.competencyEvaluation.findFirst({
     where: { rotationId, studentId: rotation.studentId, status: "SUBMITTED" },
-    include: { ratings: true },
+    include: { ratings: true, disciplineTemplate: true },
   });
   if (!evaluation || evaluation.ratings.length === 0) {
     return { scoreable: false, reason: "No finalized supervisor evaluation yet." };
   }
-  const rubric = parseRubric(rotation.program.disciplineTemplate.rubric);
+  const rubric = parseRubric(evaluationTemplate(evaluation, rotation.program.disciplineTemplate).rubric);
   const supervisorPercent = rubricPercent(evaluation.ratings, rubric);
   if (supervisorPercent === null) {
     return { scoreable: false, reason: "The supervisor evaluation has no scored items rated." };

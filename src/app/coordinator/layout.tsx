@@ -33,6 +33,7 @@ function sections(issuesEligibility: boolean): PortalNavSection[] {
     {
       label: "Assessment",
       items: [
+        { href: "/coordinator/criteria", label: "Evaluation criteria", icon: "list" },
         { href: "/coordinator/competencies", label: "Competencies", icon: "target" },
         { href: "/coordinator/unit-evaluations", label: "Unit evaluations", icon: "inbox" },
         // Schools without a separate academic coordinator let a clinical

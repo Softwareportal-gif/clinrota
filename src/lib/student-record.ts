@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getStudentCoverage, type StudentCoverageSummary } from "@/lib/student-coverage";
 import { getRotationHours, type RotationHours } from "@/lib/rotation-hours";
 import { parseRubric, rubricPercent } from "@/lib/discipline-template";
+import { evaluationTemplate } from "@/lib/evaluation-criteria";
 import { getEffectiveDocStatus, type EffectiveDocStatus } from "@/lib/compliance-status";
 import type { LogEntryStatus } from "@/generated/prisma/client";
 
@@ -16,7 +17,7 @@ async function loadRotations(studentId: string) {
       supervisor: { include: { user: true } },
       program: { select: { defaultMinHours: true, defaultMinCases: true, disciplineTemplate: true } },
       rotationScore: { include: { overriddenBy: true } },
-      competencyEvaluations: { include: { ratings: true } },
+      competencyEvaluations: { include: { ratings: true, disciplineTemplate: true } },
     },
     orderBy: { startDate: "desc" },
   });
@@ -82,14 +83,12 @@ export async function getStudentRecordData(studentId: string): Promise<StudentRe
 
   const rotations = [];
   for (const rotation of rotationsRaw) {
-    const rubric = parseRubric(rotation.program.disciplineTemplate.rubric);
+    const submitted = rotation.competencyEvaluations.find((e) => e.status === "SUBMITTED");
+    const rubric = parseRubric(evaluationTemplate(submitted, rotation.program.disciplineTemplate).rubric);
     rotations.push({
       ...rotation,
       hours: await getRotationHours(rotation),
-      evaluationPercent: rubricPercent(
-        rotation.competencyEvaluations.find((e) => e.status === "SUBMITTED")?.ratings ?? [],
-        rubric
-      ),
+      evaluationPercent: rubricPercent(submitted?.ratings ?? [], rubric),
     });
   }
 

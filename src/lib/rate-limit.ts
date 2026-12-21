@@ -29,6 +29,8 @@ export const LIMITS = {
   unitEvaluationSubmit: { limit: 30, windowMs: 60 * MINUTE },
   // Autosaves while an evaluator types, per evaluation.
   unitEvaluationDraft: { limit: 600, windowMs: 60 * MINUTE },
+  // Evaluation criteria read from an uploaded file by the AI, per coordinator.
+  criteriaRead: { limit: 15, windowMs: 60 * MINUTE },
   // Praxxt Anatomy: new trial accounts per network address, and checkouts per user.
   anatomySignup: { limit: 5, windowMs: 60 * MINUTE },
   anatomyCheckout: { limit: 10, windowMs: 60 * MINUTE },

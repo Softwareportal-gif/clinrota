@@ -4,6 +4,7 @@ import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
 import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { flattenRubric, parseRubric, rubricPercent } from "@/lib/discipline-template";
+import { evaluationTemplate } from "@/lib/evaluation-criteria";
 import { formatDate } from "@/lib/format-date";
 import type { Metadata } from "next";
 
@@ -22,6 +23,7 @@ export default async function EvaluationBreakdownPage({
     where: { id: evaluationId },
     include: {
       ratings: true,
+      disciplineTemplate: true,
       student: { include: { user: true } },
       supervisor: true,
       rotation: { include: { clinicalSite: true, program: { include: { disciplineTemplate: true } } } },
@@ -35,7 +37,7 @@ export default async function EvaluationBreakdownPage({
     notFound();
   }
 
-  const rubric = parseRubric(evaluation.rotation.program.disciplineTemplate.rubric);
+  const rubric = parseRubric(evaluationTemplate(evaluation, evaluation.rotation.program.disciplineTemplate).rubric);
   const maxLevel = Math.max(...rubric.scaleLevels.map((s) => s.value));
   const levelBySubDimension: Record<string, number> = Object.fromEntries(
     evaluation.ratings.map((r) => [r.subDimension, r.level])

@@ -14,7 +14,10 @@ export default async function PraxxtNewProgramPage({ params }: { params: Promise
   const { schoolId } = await params;
   const [school, templates] = await Promise.all([
     prisma.institution.findUnique({ where: { id: schoolId } }),
-    prisma.disciplineTemplate.findMany({ orderBy: { name: "asc" } }),
+    prisma.disciplineTemplate.findMany({
+      where: { OR: [{ institutionId: null }, { institutionId: schoolId }] },
+      orderBy: { name: "asc" },
+    }),
   ]);
   if (!school || isNonSchool(school.id)) notFound();
   return (

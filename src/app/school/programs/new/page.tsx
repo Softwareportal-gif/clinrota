@@ -7,8 +7,13 @@ import { ProgramForm } from "@/components/school/program-form";
 export const metadata: Metadata = { title: "New programme" };
 
 export default async function SchoolNewProgramPage() {
-  await requireRole("SCHOOL_ADMIN");
-  const templates = await prisma.disciplineTemplate.findMany({ orderBy: { name: "asc" } });
+  const session = await requireRole("SCHOOL_ADMIN");
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id }, select: { institutionId: true } });
+  // Praxxt's standard criteria, plus any this school's coordinators uploaded.
+  const templates = await prisma.disciplineTemplate.findMany({
+    where: { OR: [{ institutionId: null }, { institutionId: user.institutionId }] },
+    orderBy: { name: "asc" },
+  });
   return (
     <main className="pb-12">
       <DashboardHeader back={{ href: "/school", label: "Programmes" }} title="New programme" />

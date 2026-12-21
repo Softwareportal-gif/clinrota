@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/require-role";
 import { getSupervisorProfileByUserId } from "@/lib/supervisor";
 import { flattenRubric, NOT_ASSESSED, parseRubric } from "@/lib/discipline-template";
+import { evaluationTemplate } from "@/lib/evaluation-criteria";
 import { computeRotationScore } from "@/lib/scoring";
 
 export type EvalState = { error?: string } | undefined;
@@ -27,6 +28,7 @@ export async function saveEvaluation(
 
   const existing = await prisma.competencyEvaluation.findFirst({
     where: { rotationId, studentId: rotation.studentId },
+    include: { disciplineTemplate: true },
   });
   if (existing?.status === "SUBMITTED") {
     return { error: "This evaluation has already been finalized." };
@@ -35,7 +37,10 @@ export async function saveEvaluation(
   // Validated against THIS rotation's Program's DisciplineTemplate, not a
   // fixed LCJR list — a different template defines a different set of
   // required sub-dimensions and a different valid level range.
-  const rubric = parseRubric(rotation.program.disciplineTemplate.rubric);
+  // A draft keeps the criteria it was started on; a new one takes the
+  // programme's current criteria.
+  const template = evaluationTemplate(existing, rotation.program.disciplineTemplate);
+  const rubric = parseRubric(template.rubric);
   const validLevels = rubric.scaleLevels.map((s) => s.value);
   const minLevel = Math.min(...validLevels);
   const maxLevel = Math.max(...validLevels);
@@ -70,7 +75,7 @@ export async function saveEvaluation(
     const evaluation = existing
       ? await tx.competencyEvaluation.update({
           where: { id: existing.id },
-          data: { overallComments: overallComments || null, status, evaluationDate: new Date() },
+          data: { overallComments: overallComments || null, status, evaluationDate: new Date(), disciplineTemplateId: template.id },
         })
       : await tx.competencyEvaluation.create({
           data: {
@@ -79,6 +84,7 @@ export async function saveEvaluation(
             supervisorId: session.user.id,
             overallComments: overallComments || null,
             status,
+            disciplineTemplateId: template.id,
           },
         });
 

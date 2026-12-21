@@ -113,11 +113,13 @@ model Institution {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  programs      Program[]
-  clinicalSites ClinicalSite[]
-  users         User[]
-  settings      InstitutionSettings?
-  invoices      Invoice[]
+  programs            Program[]
+  // Evaluation criteria a coordinator uploaded for one of the school's programmes.
+  disciplineTemplates DisciplineTemplate[]
+  clinicalSites       ClinicalSite[]
+  users               User[]
+  settings            InstitutionSettings?
+  invoices            Invoice[]
 }
 
 // Certificate and branding settings for an institution, managed by coordinators.
@@ -199,11 +201,21 @@ model DisciplineTemplate {
   description    String?
   rubric         Json // RubricDefinition: { scaleLevels: {value,label}[], dimensions: {key,label,subDimensions:{key,label,levelHints?}[]}[] }
   extraLogFields Json    @default("[]") // ExtraLogField[]: { key, label, type }[] — empty for templates that need nothing beyond the standard SOAP fields
+  // Set for criteria a coordinator uploaded: only that school sees them.
+  // Null for Praxxt's standard templates, which every school can pick.
+  institutionId  String?
+  // The file the criteria were read from, e.g. "Ward assessment 2027.pdf".
+  sourceFileName String?
+  createdById    String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  programs Program[]
+  institution Institution?           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  programs    Program[]
+  evaluations CompetencyEvaluation[]
+
+  @@index([institutionId])
 }
 
 // A compliance document type a Program requires every student to have on
@@ -912,20 +924,25 @@ model SupervisorReview {
 // ─────────────────────────────────────────────────────────────────────────
 
 model CompetencyEvaluation {
-  id              String           @id @default(uuid())
-  rotationId      String
-  studentId       String
-  supervisorId    String
-  status          EvaluationStatus @default(DRAFT)
-  evaluationDate  DateTime         @default(now())
-  overallComments String?          @db.Text
+  id                   String           @id @default(uuid())
+  rotationId           String
+  studentId            String
+  supervisorId         String
+  status               EvaluationStatus @default(DRAFT)
+  evaluationDate       DateTime         @default(now())
+  overallComments      String?          @db.Text
+  // The criteria this evaluation was graded on, fixed when it was started,
+  // so a programme changing its criteria later doesn't change past grades.
+  // Null only for rows from before this existed (read the programme's).
+  disciplineTemplateId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  rotation   Rotation       @relation(fields: [rotationId], references: [id], onDelete: Cascade)
-  student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  supervisor User           @relation("SupervisorEvaluations", fields: [supervisorId], references: [id])
+  disciplineTemplate DisciplineTemplate? @relation(fields: [disciplineTemplateId], references: [id])
+  rotation           Rotation            @relation(fields: [rotationId], references: [id], onDelete: Cascade)
+  student            StudentProfile      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  supervisor         User                @relation("SupervisorEvaluations", fields: [supervisorId], references: [id])
 
   ratings LcjrRating[]
 

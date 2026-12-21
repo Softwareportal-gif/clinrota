@@ -4,6 +4,7 @@ import { getSupervisorProfileByUserId } from "@/lib/supervisor";
 import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { flattenRubric, parseRubric } from "@/lib/discipline-template";
+import { evaluationTemplate } from "@/lib/evaluation-criteria";
 import { ENTRUSTMENT_LEVEL_VALUE } from "@/lib/entrustment";
 import { EvaluationForm } from "./evaluation-form";
 import { UnitEvaluationCard } from "@/components/unit-evaluation-summary";
@@ -32,9 +33,6 @@ export default async function EvaluateRotationPage({
   });
   if (!rotation || rotation.supervisorId !== supervisorProfile.id) notFound();
 
-  const rubric = parseRubric(rotation.program.disciplineTemplate.rubric);
-  const maxLevel = Math.max(...rubric.scaleLevels.map((s) => s.value));
-
   const [competencies, evaluation] = await Promise.all([
     prisma.competency.findMany({
       where: { programId: rotation.programId, isActive: true },
@@ -42,9 +40,11 @@ export default async function EvaluateRotationPage({
     }),
     prisma.competencyEvaluation.findFirst({
       where: { rotationId, studentId: rotation.studentId },
-      include: { ratings: true },
+      include: { ratings: true, disciplineTemplate: true },
     }),
   ]);
+  const rubric = parseRubric(evaluationTemplate(evaluation, rotation.program.disciplineTemplate).rubric);
+  const maxLevel = Math.max(...rubric.scaleLevels.map((s) => s.value));
 
   const approvedLinks = await prisma.logEntryCompetency.findMany({
     where: {
