@@ -33,7 +33,7 @@ export default async function SchoolHomePage({ searchParams }: { searchParams: P
         </p>
         <ProgrammesSection schoolId={user.institution.id} newProgramHref="/school/programs/new" />
         <AdministratorsSection schoolId={user.institution.id} institutionId={null} />
-        <ResetTwoStepForm who="anyone at your school: coordinators, supervisors or students" />
+        <ResetTwoStepForm who="anyone at your school: coordinators or students" />
       </div>
     </main>
   );

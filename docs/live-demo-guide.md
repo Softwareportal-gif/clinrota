@@ -18,7 +18,7 @@ school administrator, clinical coordinator, student, clinical supervisor, ward i
    | Student | yourname+student@gmail.com |
    | Ward in-charge (no account) | yourname+incharge@gmail.com |
 
-3. **Authenticator app on your phone.** Install Google Authenticator or Microsoft Authenticator. Every account (including yours as super admin) is asked to scan a QR code at its first sign-in, then for a 6-digit code at each sign-in. One app holds all your demo accounts. **Save each account's backup codes** when they're shown.
+3. **Authenticator app on your phone.** Install Google Authenticator or Microsoft Authenticator. Every account except clinical supervisors (including yours as super admin) is asked to scan a QR code at its first sign-in, then for a 6-digit code at each sign-in. One app holds all your demo accounts. **Save each account's backup codes** when they're shown.
 4. **One browser window per role**, so you never sign out on stage. Make 4 Chrome profiles (click your profile picture in Chrome, then Add): Admin, Coordinator, Student, Supervisor.
 5. **Files on your desktop:**
    - `students.csv`: download the template on the Import students page and put one row with the +student address, level `Level 300`.
@@ -38,7 +38,7 @@ Admin window. Sign in at www.praxxt.com/login with the +admin email and temporar
 
 *Say:* "The school sets up each programme once and hands it to its clinical coordinator."
 
-*Say at the first code screen:* "Every account, down to the student, signs in with a password and a code from their phone, so records stay protected even if a password leaks."
+*Say at the first code screen:* "Staff and students sign in with a password and a code from their phone, so records stay protected even if a password leaks. Busy ward supervisors skip this step."
 
 ### 2. Coordinator: get the programme ready (6 min)
 Coordinator window. Open the invitation email and sign in.

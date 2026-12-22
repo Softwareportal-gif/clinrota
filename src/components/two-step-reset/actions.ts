@@ -9,9 +9,10 @@ export type ResetState = { error?: string; done?: string } | undefined;
 
 // Who may reset whose two-step sign-in, for someone who lost their phone
 // and their backup codes: Praxxt staff anyone's; a school administrator
-// anyone's at their school; a coordinator their school's students' and
-// supervisors'. Nobody resets their own (that would skip the second step).
-const COORDINATOR_TARGETS: readonly Role[] = ["STUDENT", "SUPERVISOR"];
+// anyone's at their school; a coordinator their school's students'.
+// (Clinical supervisors don't use two-step sign-in.) Nobody resets their
+// own, since that would skip the second step.
+const COORDINATOR_TARGETS: readonly Role[] = ["STUDENT"];
 
 function mayReset(actor: { id: string; role: Role; institutionId: string }, target: { id: string; role: Role; institutionId: string }) {
   if (actor.id === target.id) return false;

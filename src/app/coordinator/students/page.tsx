@@ -98,7 +98,7 @@ export default async function StudentsPage() {
           <h2 className="mb-2 text-sm font-semibold text-gray-900">Not joined yet ({notJoined.length})</h2>
           <InviteList rows={notJoined} />
         </section>
-        <ResetTwoStepForm who="a student or clinical supervisor at your school" />
+        <ResetTwoStepForm who="a student at your school" />
       </div>
     </main>
   );

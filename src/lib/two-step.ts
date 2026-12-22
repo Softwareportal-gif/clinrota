@@ -7,8 +7,9 @@ import type { Role } from "@/generated/prisma/client";
 // an otpauth:// QR code.
 
 // Praxxt Anatomy learners are members of the public buying a study tool,
-// not school accounts, so they sign in with a password alone.
-export const TWO_STEP_EXEMPT_ROLES: readonly Role[] = ["LEARNER"];
+// not school accounts; clinical supervisors are busy ward staff who sign
+// in between patients. Both sign in with a password or emailed link alone.
+export const TWO_STEP_EXEMPT_ROLES: readonly Role[] = ["LEARNER", "SUPERVISOR"];
 
 export const needsTwoStep = (role: Role | undefined) => !!role && !TWO_STEP_EXEMPT_ROLES.includes(role);
 
