@@ -15,6 +15,7 @@ const SECTIONS: PortalNavSection[] = [
     items: [
       { href: "/admin/billing", label: "Billing", icon: "wallet", match: ["/admin/invoices"] },
       { href: "/admin/tickets", label: "Support tickets", icon: "ticket" },
+      { href: "/admin/admins", label: "Administrators", icon: "users" },
     ],
   },
 ];

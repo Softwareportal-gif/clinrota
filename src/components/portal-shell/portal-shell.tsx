@@ -1,4 +1,5 @@
 import { Wordmark } from "@/components/wordmark";
+import Link from "next/link";
 import { LogoutButton } from "@/components/logout-button";
 import {
   PortalInboxLinks,
@@ -85,6 +86,9 @@ export function PortalShell({
               <span className="block max-w-[200px] truncate text-[13px] font-medium text-gray-900">{userName}</span>
               {subLabel && <span className="block max-w-[200px] truncate text-[11.5px] text-gray-500">{subLabel}</span>}
             </span>
+            <Link href="/account/password" className="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900">
+              Password
+            </Link>
             <LogoutButton variant="quiet" />
           </div>
         </div>
@@ -96,6 +100,9 @@ export function PortalShell({
             <div className="flex items-center gap-1">
               {topBarExtra}
               {inbox.length > 0 && <PortalInboxLinks links={inbox} tone="onDark" />}
+              <Link href="/account/password" className="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-[#DDDBF2] hover:bg-white/10 hover:text-white">
+                Password
+              </Link>
               <LogoutButton variant="onDark" />
             </div>
           </div>
