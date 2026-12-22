@@ -6,8 +6,11 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { consume, ipFrom, isOverLimit, LIMITS, recordHit } from "@/lib/rate-limit";
 import { emailBlockReason } from "@/lib/account-access";
+import { randomUUID } from "crypto";
+import { isValidProof, needsTwoStep } from "@/lib/two-step";
+import type { Session } from "next-auth";
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
   trustHost: true,
@@ -80,14 +83,37 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       return true;
     },
-    jwt({ token, user }) {
+    // Every sign-in gets a random id, and starts unchecked until the person
+    // enters a code from their authenticator app (src/app/two-step). The
+    // page that checks the code hands back a proof only the server can make
+    // for this sign-in id, which is what marks the session as checked.
+    jwt({ token, user, trigger, session }) {
       if (user?.id) {
         token.id = user.id;
         token.role = user.role;
+        token.sid = randomUUID();
+        token.twoStep = !needsTwoStep(user.role);
+      }
+      if (trigger === "update" && token.sid && isValidProof(token.id, token.sid, session?.twoStepProof)) {
+        token.twoStep = true;
       }
       return token;
     },
+    // Until the second step is done the session has no user, so every page,
+    // action and route that checks for a signed-in user treats the person
+    // as signed out; src/proxy.ts sends them to /two-step instead. Sessions
+    // from before two-step sign-in existed have no sign-in id and are
+    // simply signed out. ("user: undefined" must be explicit: next-auth
+    // fills in a missing user from the token on the server.)
     session({ session, token }) {
+      if (!token.sid) return { expires: session.expires, user: undefined } as unknown as Session;
+      if (token.twoStep !== true) {
+        return {
+          expires: session.expires,
+          user: undefined,
+          twoStepPending: { id: token.id, role: token.role, sid: token.sid },
+        } as unknown as Session;
+      }
       if (session.user) {
         session.user.id = token.id;
         session.user.role = token.role;

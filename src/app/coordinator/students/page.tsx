@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { currentRotationWhere } from "@/lib/rotation-status";
 import { InviteList } from "./invite-list";
+import { ResetTwoStepForm } from "@/components/two-step-reset/reset-two-step-form";
 
 export const metadata: Metadata = { title: "Students" };
 
@@ -97,6 +98,7 @@ export default async function StudentsPage() {
           <h2 className="mb-2 text-sm font-semibold text-gray-900">Not joined yet ({notJoined.length})</h2>
           <InviteList rows={notJoined} />
         </section>
+        <ResetTwoStepForm who="a student or clinical supervisor at your school" />
       </div>
     </main>
   );

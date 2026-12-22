@@ -14,6 +14,8 @@ export const LIMITS = {
   // Failed sign-ins: per account, and per network address across accounts.
   loginEmail: { limit: 10, windowMs: 15 * MINUTE },
   loginIp: { limit: 50, windowMs: 15 * MINUTE },
+  // Codes typed at the two-step sign-in page, per account.
+  twoStepCode: { limit: 8, windowMs: 15 * MINUTE },
   // Emailed sign-in links, per address.
   magicLinkEmail: { limit: 5, windowMs: 60 * MINUTE },
   // Password-reset emails, per address and per network address.

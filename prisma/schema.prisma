@@ -464,6 +464,14 @@ model User {
   isActive      Boolean    @default(true)
   status        UserStatus @default(ACTIVE)
 
+  // Two-step sign-in (authenticator app). Keys are stored encrypted; see
+  // src/lib/two-step.ts. A pending key waits for its first correct code.
+  twoStepKey         String?
+  twoStepPendingKey  String?
+  twoStepEnabledAt   DateTime?
+  twoStepLastStep    Int?
+  twoStepBackupCodes String[]  @default([])
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

@@ -7,6 +7,8 @@ declare module "next-auth" {
       id: string;
       role: Role;
     } & DefaultSession["user"];
+    // Set instead of `user` while a sign-in still needs its second step.
+    twoStepPending?: { id: string; role: Role; sid: string };
   }
 
   interface User {
@@ -20,5 +22,7 @@ declare module "@auth/core/jwt" {
   interface JWT {
     id: string;
     role: Role;
+    sid?: string;
+    twoStep?: boolean;
   }
 }

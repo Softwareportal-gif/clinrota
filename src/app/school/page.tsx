@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/require-role";
 import { prisma } from "@/lib/prisma";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { AdministratorsSection, ProgrammesSection } from "@/components/school/school-sections";
+import { ResetTwoStepForm } from "@/components/two-step-reset/reset-two-step-form";
 
 export const metadata: Metadata = { title: "Programmes" };
 
@@ -32,6 +33,7 @@ export default async function SchoolHomePage({ searchParams }: { searchParams: P
         </p>
         <ProgrammesSection schoolId={user.institution.id} newProgramHref="/school/programs/new" />
         <AdministratorsSection schoolId={user.institution.id} institutionId={null} />
+        <ResetTwoStepForm who="anyone at your school: coordinators, supervisors or students" />
       </div>
     </main>
   );

@@ -17,7 +17,7 @@ export function LogoutButton({ variant = "outline" }: { variant?: keyof typeof S
         "use server";
         // Back to the login page this account signs in on (admin, Anatomy or clinical).
         const session = await auth();
-        await signOut({ redirectTo: loginPageForRole(session?.user?.role) });
+        await signOut({ redirectTo: loginPageForRole(session?.user?.role ?? session?.twoStepPending?.role) });
       }}
     >
       <button type="submit" className={STYLES[variant]}>

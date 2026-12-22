@@ -36,6 +36,17 @@ export default auth((req) => {
   const isPublicPage =
     isLoginPage || isPublicAuthPage(nextUrl.pathname) || nextUrl.pathname === "/" || isHelpPage || isPublicAnatomyPage(nextUrl.pathname);
 
+  // Signed in with a password or emailed link, but the authenticator code
+  // is still to come: only the two-step page (and help) until then. Sign-in
+  // itself lands on "/", which sends them on to /two-step like any page.
+  const pending = !isLoggedIn && !!session?.twoStepPending;
+  const isTwoStepPage = nextUrl.pathname === "/two-step";
+  if (pending) {
+    if (isTwoStepPage || isHelpPage) return NextResponse.next();
+    return NextResponse.redirect(new URL("/two-step", nextUrl));
+  }
+  if (isTwoStepPage && !isLoggedIn) return NextResponse.redirect(new URL("/login", nextUrl));
+
   if (!isLoggedIn) {
     if (isPublicPage) return NextResponse.next();
     // Praxxt Anatomy has its own login page, which always returns to /anatomy.

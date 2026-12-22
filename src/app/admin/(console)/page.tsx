@@ -6,6 +6,7 @@ import { DashboardHeader } from "@/components/dashboard-header";
 import { countryName } from "@/lib/countries";
 import { SCHOOLS_ONLY, placeLine } from "@/lib/institutions";
 import { formatDate } from "@/lib/format-date";
+import { ResetTwoStepForm } from "@/components/two-step-reset/reset-two-step-form";
 
 export const metadata: Metadata = { title: "Schools" };
 
@@ -96,6 +97,7 @@ export default async function PraxxtSchoolsPage() {
             ))}
           </ul>
         )}
+        <ResetTwoStepForm who="anyone on Praxxt, by their email" />
       </div>
     </main>
   );
