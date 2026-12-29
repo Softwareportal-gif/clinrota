@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/format-date";
 import { hoursText } from "@/lib/eligibility";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { EligibilityRecord } from "@/components/eligibility/eligibility-record";
+import { scoreSummary } from "@/lib/score-display";
 
 export const metadata: Metadata = { title: "Student record" };
 
@@ -28,6 +29,7 @@ export default async function AcademicStudentPage({ params }: { params: Promise<
           clinicalSite: { select: { name: true } },
           supervisor: { include: { user: { select: { name: true } } } },
           competencyEvaluations: { where: { status: "SUBMITTED" }, select: { id: true } },
+          rotationScore: true,
         },
       },
     },
@@ -77,6 +79,8 @@ export default async function AcademicStudentPage({ params }: { params: Promise<
                     <th className="px-4 py-2">Hours</th>
                     <th className="px-4 py-2">Cases</th>
                     <th className="px-4 py-2">Evaluation</th>
+                    <th className="px-4 py-2">Clinical score</th>
+                    <th className="px-4 py-2"><span className="sr-only">Print</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -90,6 +94,17 @@ export default async function AcademicStudentPage({ params }: { params: Promise<
                       <td className="px-4 py-2 text-gray-700">{hoursText(hoursBy.get(r.id) ?? 0)}</td>
                       <td className="px-4 py-2 text-gray-700">{casesBy.get(r.id) ?? 0}</td>
                       <td className="px-4 py-2 text-gray-700">{r.competencyEvaluations.length > 0 ? "Submitted" : "Not yet"}</td>
+                      <td className="px-4 py-2 text-gray-700">{r.rotationScore ? scoreSummary(r.rotationScore) : "Not yet"}</td>
+                      <td className="px-4 py-2 text-right">
+                        <a
+                          href={`/academic/clinical-record/${r.id}`}
+                          target="_blank"
+                          rel="noopener"
+                          className="whitespace-nowrap rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                        >
+                          Print clinical record
+                        </a>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

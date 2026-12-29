@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/require-role";
 import { getSupervisorProfileByUserId } from "@/lib/supervisor";
 import { flattenRubric, NOT_ASSESSED, parseRubric } from "@/lib/discipline-template";
 import { evaluationTemplate } from "@/lib/evaluation-criteria";
-import { computeRotationScore } from "@/lib/scoring";
+import { refreshRotationScoreQuietly } from "@/lib/scoring";
 
 export type EvalState = { error?: string } | undefined;
 
@@ -111,46 +111,8 @@ export async function saveEvaluation(
     }
   });
 
-  // Auto-trigger score calculation when the supervisor finalizes their evaluation.
-  if (status === "SUBMITTED") {
-    computeRotationScore(rotationId)
-      .then(async (result) => {
-        if (!result.scoreable) return;
-        await prisma.rotationScore.upsert({
-          where: { rotationId },
-          create: {
-            rotationId,
-            studentId: rotation.studentId,
-            supervisorScore: result.supervisorScore,
-            logbookScore: result.logbookScore,
-            logbookCaseCoverageScore: result.breakdown.competencyCoverageScore,
-            logbookApprovalRateScore: result.breakdown.approvalRateScore,
-            logbookTimelinessScore: result.breakdown.timelinessScore,
-            logbookCompletenessScore: result.breakdown.completenessScore,
-            computedFinalScore: result.computedFinalScore,
-            finalScore: result.computedFinalScore,
-            passed: result.passed,
-          },
-          update: {
-            supervisorScore: result.supervisorScore,
-            logbookScore: result.logbookScore,
-            logbookCaseCoverageScore: result.breakdown.competencyCoverageScore,
-            logbookApprovalRateScore: result.breakdown.approvalRateScore,
-            logbookTimelinessScore: result.breakdown.timelinessScore,
-            logbookCompletenessScore: result.breakdown.completenessScore,
-            computedFinalScore: result.computedFinalScore,
-            finalScore: result.computedFinalScore,
-            passed: result.passed,
-            computedAt: new Date(),
-            isOverridden: false,
-            overrideReason: null,
-            overriddenById: null,
-            overriddenAt: null,
-          },
-        });
-      })
-      .catch((err) => console.error("[score] auto-recalculate failed:", err));
-  }
+  // The final evaluation completes the placement's score.
+  if (status === "SUBMITTED") await refreshRotationScoreQuietly(rotationId);
 
   redirect(`/supervisor/evaluate/${rotationId}`);
 }

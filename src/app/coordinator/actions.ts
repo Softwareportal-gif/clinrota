@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/require-role";
 import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
-import { computeRotationScore, DEFAULT_PASS_THRESHOLD } from "@/lib/scoring";
+import { refreshRotationScore, DEFAULT_PASS_THRESHOLD } from "@/lib/scoring";
 
 export type ScoreActionState = { error?: string; success?: string } | undefined;
 
@@ -26,48 +26,15 @@ export async function recalculateScore(
 ): Promise<ScoreActionState> {
   const session = await requireRole("COORDINATOR");
   const coordinatorProfile = await getCoordinatorProfileByUserId(session.user.id);
-  const rotation = await loadOwnedRotation(rotationId, coordinatorProfile.programId);
-
-  const result = await computeRotationScore(rotationId);
-  if (!result.scoreable) {
-    return { error: result.reason };
-  }
+  await loadOwnedRotation(rotationId, coordinatorProfile.programId);
 
   // Recalculating replaces the computed baseline, so any prior override
   // (based on now-stale data) is cleared. The coordinator can re-override
   // afterward if the reason still applies.
-  await prisma.rotationScore.upsert({
-    where: { rotationId },
-    create: {
-      rotationId,
-      studentId: rotation.studentId,
-      supervisorScore: result.supervisorScore,
-      logbookScore: result.logbookScore,
-      logbookCaseCoverageScore: result.breakdown.competencyCoverageScore,
-      logbookApprovalRateScore: result.breakdown.approvalRateScore,
-      logbookTimelinessScore: result.breakdown.timelinessScore,
-      logbookCompletenessScore: result.breakdown.completenessScore,
-      computedFinalScore: result.computedFinalScore,
-      finalScore: result.computedFinalScore,
-      passed: result.passed,
-    },
-    update: {
-      supervisorScore: result.supervisorScore,
-      logbookScore: result.logbookScore,
-      logbookCaseCoverageScore: result.breakdown.competencyCoverageScore,
-      logbookApprovalRateScore: result.breakdown.approvalRateScore,
-      logbookTimelinessScore: result.breakdown.timelinessScore,
-      logbookCompletenessScore: result.breakdown.completenessScore,
-      computedFinalScore: result.computedFinalScore,
-      finalScore: result.computedFinalScore,
-      passed: result.passed,
-      computedAt: new Date(),
-      isOverridden: false,
-      overrideReason: null,
-      overriddenById: null,
-      overriddenAt: null,
-    },
-  });
+  const result = await refreshRotationScore(rotationId, { clearOverride: true });
+  if (!result.scoreable) {
+    return { error: result.reason };
+  }
 
   revalidatePath("/coordinator");
   revalidatePath(`/coordinator/scores/${rotationId}`);
@@ -86,6 +53,9 @@ export async function overrideScore(
   const existing = await prisma.rotationScore.findUnique({ where: { rotationId } });
   if (!existing) {
     return { error: "Calculate a score before overriding it." };
+  }
+  if (!existing.complete) {
+    return { error: "The score is still building up. You can override it once the final evaluation is in." };
   }
 
   const overrideValue = Number(formData.get("overrideScore"));

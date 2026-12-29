@@ -21,6 +21,10 @@ export default async function AcademicLayout({ children }: { children: React.Rea
       label: "Licensing",
       items: [{ href: "/academic", label: "Eligibility letters", icon: "award", exact: true, match: ["/academic/students"] }],
     },
+    {
+      label: "Assessment",
+      items: [{ href: "/academic/scoring", label: "Clinical score", icon: "sliders" }],
+    },
   ];
   return (
     <PortalShell

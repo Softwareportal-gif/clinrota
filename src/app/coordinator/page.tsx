@@ -8,6 +8,7 @@ import { getEffectiveDocStatus, isCompliant } from "@/lib/compliance-status";
 import { getSiteContractStatus, isSiteContractIssue } from "@/lib/site-status";
 import { rotationPhase, rotationPhaseLabel } from "@/lib/rotation-status";
 import { formatDate } from "@/lib/format-date";
+import { scoreSummary } from "@/lib/score-display";
 import type { Metadata } from "next";
 
 // The layout's "%s · Praxxt" template only reaches child pages, not this one.
@@ -285,11 +286,7 @@ export default async function CoordinatorDashboard({
                           : rotation.competencyEvaluations[0]?.status === "DRAFT"
                             ? "In progress"
                             : "Pending"}
-                        {rotation.rotationScore
-                          ? ` · ${rotation.rotationScore.finalScore.toFixed(1)}%${
-                              rotation.rotationScore.isOverridden ? " (overridden)" : ""
-                            } · ${rotation.rotationScore.passed ? "Pass" : "Fail"}`
-                          : " · Score: —"}
+                        {rotation.rotationScore ? ` · ${scoreSummary(rotation.rotationScore)}` : " · Score: —"}
                       </Link>
                     </p>
                   </div>

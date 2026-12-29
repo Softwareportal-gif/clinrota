@@ -34,6 +34,7 @@ function sections(issuesEligibility: boolean): PortalNavSection[] {
       label: "Assessment",
       items: [
         { href: "/coordinator/criteria", label: "Evaluation criteria", icon: "list" },
+        { href: "/coordinator/scoring-settings", label: "Clinical score", icon: "sliders" },
         { href: "/coordinator/competencies", label: "Competencies", icon: "target" },
         { href: "/coordinator/unit-evaluations", label: "Unit evaluations", icon: "inbox" },
         // Schools without a separate academic coordinator let a clinical
@@ -49,7 +50,7 @@ const FOOTER: PortalNavItem[] = [
     href: "/coordinator/settings",
     label: "Settings",
     icon: "settings",
-    match: ["/coordinator/scoring-settings", "/coordinator/document-types", "/coordinator/letters"],
+    match: ["/coordinator/document-types", "/coordinator/letters"],
   },
   { href: "/help", label: "Help", icon: "help" },
 ];

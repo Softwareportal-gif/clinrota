@@ -1048,9 +1048,13 @@ model ScoringConfig {
   id        String @id @default(uuid())
   programId String @unique
 
-  // Top-level component weights (must sum to 1.0)
-  supervisorWeight Float @default(0.70)
-  logbookWeight    Float @default(0.30)
+  // Top-level component weights (must sum to 1.0). Each part earns up to
+  // its weight as its results come in, so a placement's score builds up
+  // towards 100 — see src/lib/scoring.ts.
+  supervisorWeight     Float @default(0.70) // final supervisor evaluation
+  logbookWeight        Float @default(0.30) // cases
+  unitEvaluationWeight Float @default(0) // weekly ward (unit) evaluations
+  hoursWeight          Float @default(0) // approved hours against the requirement
 
   // Logbook sub-component weights (must sum to 1.0) — see
   // src/lib/scoring.ts for the documented formula these feed.
@@ -1074,13 +1078,20 @@ model RotationScore {
   rotationId String @unique
   studentId  String
 
-  supervisorScore Float // 0–100, normalized average of evaluation items
-  logbookScore    Float // 0–100 composite of sub-scores below
+  // Each part 0–100, or null while it has no results yet.
+  supervisorScore     Float? // normalized average of the final evaluation's items
+  logbookScore        Float? // composite of the sub-scores below
+  unitEvaluationScore Float? // average of the completed weekly ward evaluations
+  hoursScore          Float? // approved hours as a share of the hours required
 
-  logbookCaseCoverageScore Float
-  logbookApprovalRateScore Float
-  logbookTimelinessScore   Float
-  logbookCompletenessScore Float
+  logbookCaseCoverageScore Float?
+  logbookApprovalRateScore Float?
+  logbookTimelinessScore   Float?
+  logbookCompletenessScore Float?
+
+  // False while the placement is still running and results are coming in:
+  // the score is then the points earned so far, and passed stays false.
+  complete Boolean @default(true)
 
   computedFinalScore Float // weighted result before any override
   finalScore         Float // = computedFinalScore unless overridden

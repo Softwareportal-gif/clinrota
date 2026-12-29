@@ -7,6 +7,7 @@ import type { ReviewDecision, LogEntryStatus } from "@/generated/prisma/client";
 import { ENTRUSTMENT_LEVEL_ORDER } from "@/lib/entrustment";
 import { canReviewLogEntry } from "@/lib/log-entry-review";
 import { logAudit } from "@/lib/audit-log";
+import { refreshRotationScoreQuietly } from "@/lib/scoring";
 import type { SubmitReviewPayload } from "@/lib/offline/payloads";
 
 export type CoreResult = { error?: string; ok?: true };
@@ -114,6 +115,9 @@ export async function submitReviewCore(payload: SubmitReviewPayload): Promise<Co
       afterData: { decision, wardAssignmentId: entry.wardAssignment.id, logEntryId: payload.logEntryId },
     });
   }
+
+  // A decided case moves the logbook part of the student's score.
+  await refreshRotationScoreQuietly(entry.rotationId);
 
   return { ok: true };
 }

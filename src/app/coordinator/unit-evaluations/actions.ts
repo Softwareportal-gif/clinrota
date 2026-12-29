@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/require-role";
 import { getCoordinatorProfileByUserId } from "@/lib/coordinator";
 import { logAudit } from "@/lib/audit-log";
+import { refreshRotationScoreQuietly } from "@/lib/scoring";
 
 export type CoordinatorUnitEvalResult = { error?: string; success?: string };
 
@@ -65,6 +66,7 @@ export async function voidUnitEvaluation(id: string, reason: string): Promise<Co
     entityId: id,
     afterData: { reason: trimmed, revertedEntries: reverted, flags: request.flags },
   });
+  await refreshRotationScoreQuietly(request.rotationId);
   revalidatePath("/coordinator/unit-evaluations");
   revalidatePath("/coordinator");
   return {

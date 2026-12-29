@@ -13,6 +13,7 @@ import type { LogEntryStatus } from "@/generated/prisma/client";
 import { rotationPhase, rotationPhaseLabel } from "@/lib/rotation-status";
 import { formatDate } from "@/lib/format-date";
 import { EligibilityRecord } from "@/components/eligibility/eligibility-record";
+import { scoreSummary } from "@/lib/score-display";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Student record" };
@@ -101,10 +102,20 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
                           {rotation.supervisor.user.name}
                         </p>
                       </div>
-                      <Badge
-                        label={rotationPhaseLabel(rotationPhase(rotation))}
-                        className="bg-gray-100 text-gray-700"
-                      />
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          label={rotationPhaseLabel(rotationPhase(rotation))}
+                          className="bg-gray-100 text-gray-700"
+                        />
+                        <a
+                          href={`/coordinator/scores/${rotation.id}/clinical-record`}
+                          target="_blank"
+                          rel="noopener"
+                          className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                        >
+                          Print clinical record
+                        </a>
+                      </div>
                     </div>
 
                     <div className="mt-3 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3 text-xs sm:grid-cols-3">
@@ -141,9 +152,7 @@ export default async function StudentRecordPage({ params }: { params: Promise<{ 
                         <p className="font-medium text-gray-500">Rotation score</p>
                         {rotation.rotationScore ? (
                           <p className="text-gray-900">
-                            {rotation.rotationScore.finalScore.toFixed(1)}% ·{" "}
-                            {rotation.rotationScore.passed ? "Pass" : "Fail"}
-                            {rotation.rotationScore.isOverridden ? " (overridden)" : ""} ·{" "}
+                            {scoreSummary(rotation.rotationScore)} ·{" "}
                             <Link
                               href={`/coordinator/scores/${rotation.id}`}
                               className="text-blue-600 hover:underline"

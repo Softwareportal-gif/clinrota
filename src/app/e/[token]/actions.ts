@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { refreshRotationScoreQuietly } from "@/lib/scoring";
 import { consume, ipFrom, LIMITS } from "@/lib/rate-limit";
 import {
   namesDiffer,
@@ -189,6 +190,9 @@ export async function submitUnitEvaluation(
   await prisma.notification.createMany({
     data: notifications.map((n) => ({ ...n, relatedEntityType: "UnitEvaluationRequest", relatedEntityId: request.id })),
   });
+
+  // The ward evaluation and the cases it approved both count towards the score.
+  await refreshRotationScoreQuietly(request.rotationId);
 
   redirect(`/e/${token}`);
 }

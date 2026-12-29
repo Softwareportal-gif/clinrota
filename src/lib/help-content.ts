@@ -116,8 +116,8 @@ export const USING_PRAXXT_SECTIONS: HelpSection[] = [
       {
         question: "How are rotation scores calculated?",
         answer:
-          "On your dashboard, choose Calculate next to a rotation. The score combines the supervisor's evaluation with logbook measures (case coverage, approval rate, timeliness and completeness), weighted as set in Scoring settings. You can override a score if you give a reason.",
-        keywords: ["score", "grade", "calculate", "result", "pass", "fail", "weight", "override", "mark"],
+          "Under Clinical score, you (or your academic coordinator) give each part a share of 100%: logbook cases, weekly ward evaluations, the final supervisor evaluation, and hours. As results come in, each part adds its points, so the score builds up towards 100 on its own. It becomes final when the supervisor submits the final evaluation. You can override a final score if you give a reason, and print a student's clinical record from their profile.",
+        keywords: ["score", "grade", "calculate", "result", "pass", "fail", "weight", "override", "mark", "percent", "percentage", "print", "clinical record", "100"],
       },
       {
         question: "How do I add a supervisor?",

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/require-role";
 import { getSupervisorProfileByUserId } from "@/lib/supervisor";
+import { refreshRotationScoreQuietly } from "@/lib/scoring";
 
 export type DecideTimesheetState = { error?: string } | undefined;
 
@@ -31,6 +32,7 @@ export async function decideTimesheet(
     where: { id: timesheetId },
     data: { status, approvedById: session.user.id, approvedAt: new Date() },
   });
+  await refreshRotationScoreQuietly(entry.rotationId);
 
   revalidatePath("/supervisor/timesheets");
 }
