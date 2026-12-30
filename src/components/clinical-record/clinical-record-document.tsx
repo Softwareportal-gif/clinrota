@@ -188,11 +188,8 @@ export function ClinicalRecordDocument({ data, printedAt }: { data: ClinicalReco
           </View>
         )}
 
+        {/* School documentation: signed off by the school, not the hospital. */}
         <View style={styles.signRow} wrap={false}>
-          <View style={styles.signBox}>
-            <Text style={styles.signLine}>Clinical supervisor: {rotation.supervisor.user.name}</Text>
-            <Text style={styles.note}>Signature and date</Text>
-          </View>
           <View style={styles.signBox}>
             <Text style={styles.signLine}>Clinical coordinator</Text>
             <Text style={styles.note}>Signature, stamp and date</Text>
