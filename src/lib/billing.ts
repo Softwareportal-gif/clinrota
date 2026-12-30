@@ -1,7 +1,7 @@
 // Billing arithmetic, kept free of the database so it can be tested.
 // Amounts are integers in minor units (1/100 of the currency).
 
-export const DEFAULT_PRICE_PER_STUDENT = 1000; // GH₵10.00
+export const DEFAULT_PRICE_PER_STUDENT = 1999; // GH₵19.99
 export const DEFAULT_DUE_DAYS = 30;
 export const MAX_TAX_LINES = 4;
 

@@ -55,7 +55,7 @@ export async function billableStudents(
 }
 
 // What a new invoice for the school starts from: the last one's price,
-// taxes, addressee and notes, else the school's own details at GH₵10.
+// taxes, addressee and notes, else the school's own details at GH₵19.99.
 export async function invoiceDefaults(institutionId: string) {
   const [school, last] = await Promise.all([
     prisma.institution.findUniqueOrThrow({ where: { id: institutionId }, include: { settings: true } }),
