@@ -21,6 +21,8 @@ const HERO_BLEND =
   "radial-gradient(ellipse at 12% 18%, rgba(90,59,240,.20), transparent 46%), radial-gradient(ellipse at 88% 12%, rgba(18,181,201,.22), transparent 44%), radial-gradient(ellipse at 72% 92%, rgba(255,92,138,.14), transparent 48%), #F8F7FF";
 
 const CONTACT_EMAIL = "hello@praxxt.com";
+const SALES_EMAIL = "sales@praxxt.com";
+const SUPPORT_EMAIL = "support@praxxt.com";
 
 // Real, confirmed pilot partners only — append a row (and its logo under
 // public/images/partners/) as each new partner signs on; never pad this.
@@ -504,8 +506,8 @@ export function LandingPage() {
             </p>
             <p className="text-[15px]" style={{ color: BODY }}>
               Prefer email?{" "}
-              <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold underline" style={{ color: VIOLET }}>
-                {CONTACT_EMAIL}
+              <a href={`mailto:${SALES_EMAIL}`} className="font-bold underline" style={{ color: VIOLET }}>
+                {SALES_EMAIL}
               </a>
             </p>
           </div>
@@ -554,7 +556,9 @@ export function LandingPage() {
             <div className="flex flex-col gap-3 text-[15px]">
               <p className="text-xs font-extrabold uppercase tracking-widest text-white">Company</p>
               <a href="#contact" className="hover:text-white">Book a demo</a>
-              <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-white">Contact</a>
+              <a href={`mailto:${SALES_EMAIL}`} className="hover:text-white">Sales: {SALES_EMAIL}</a>
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-white">Support: {SUPPORT_EMAIL}</a>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-white">General: {CONTACT_EMAIL}</a>
             </div>
           </div>
           <div className="flex flex-col gap-2 border-t pt-6 text-sm sm:flex-row sm:justify-between" style={{ borderColor: "#2B2860" }}>

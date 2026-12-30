@@ -151,7 +151,7 @@ export function faqReply(question: string, role?: string): string {
     return [
       "I'm not sure I have an answer for that.",
       closest.length ? `These might help:\n${bullets(closest)}` : `I can help with things like:\n${bullets(suggestionsFor(role))}`,
-      "If not, create a support ticket while signed in, or email hello@praxxt.com, and the Praxxt team will help.",
+      "If not, create a support ticket while signed in, or email support@praxxt.com, and the Praxxt team will help.",
     ].join("\n\n");
   }
 

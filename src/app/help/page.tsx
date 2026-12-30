@@ -18,7 +18,7 @@ const HIGHLIGHT = "#D63A74";
 
 // Same address used everywhere else on the site (landing page contact
 // section, login page footer link) — deliberately the one real address.
-const CONTACT_EMAIL = "hello@praxxt.com";
+const CONTACT_EMAIL = "support@praxxt.com";
 
 // Exxat's "Quick Links" panel scoped down to what's actually real here —
 // just these two. Do not add Community/Certification/etc. entries; that

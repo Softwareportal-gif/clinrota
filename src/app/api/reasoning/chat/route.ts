@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
         console.error("[reasoning] Streaming failed:", err);
         controller.enqueue(
           encoder.encode(
-            "Something went wrong. Please try again, or email hello@praxxt.com."
+            "Something went wrong. Please try again, or email support@praxxt.com."
           )
         );
       } finally {

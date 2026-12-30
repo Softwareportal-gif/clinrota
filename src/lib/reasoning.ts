@@ -54,7 +54,7 @@ export async function* streamReasoningReply(
 ): AsyncGenerator<string> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    yield "The clinical reasoning AI is not configured yet. Please contact hello@praxxt.com.";
+    yield "The clinical reasoning AI is not configured yet. Please contact support@praxxt.com.";
     return;
   }
 

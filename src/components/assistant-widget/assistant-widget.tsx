@@ -19,7 +19,7 @@ type Message = { role: "user" | "assistant"; content: string };
 const MAX_MESSAGE_LENGTH = 1000;
 
 function suggestsTicket(text: string): boolean {
-  return /\bticket\b/i.test(text) || text.toLowerCase().includes("hello@praxxt.com");
+  return /\bticket\b/i.test(text) || /(support|hello)@praxxt\.com/i.test(text);
 }
 
 function buildTicketPrefill(messages: Message[]): { subject: string; description: string } {
@@ -175,10 +175,10 @@ export function AssistantWidget() {
                       Sign in to create a ticket
                     </Link>
                     <a
-                      href="mailto:hello@praxxt.com"
+                      href="mailto:support@praxxt.com"
                       className="inline-block rounded-md border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700"
                     >
-                      Email hello@praxxt.com
+                      Email support@praxxt.com
                     </a>
                   </div>
                 )}

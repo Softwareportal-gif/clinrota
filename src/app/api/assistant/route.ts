@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       } catch (err) {
         console.error("[assistant] Failed to get a reply:", err);
         controller.enqueue(
-          encoder.encode("Something went wrong on my end. Please try again, or email hello@praxxt.com.")
+          encoder.encode("Something went wrong on my end. Please try again, or email support@praxxt.com.")
         );
       } finally {
         controller.close();

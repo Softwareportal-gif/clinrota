@@ -32,7 +32,7 @@ export async function submitContactRequest(
   }
   // Public and unauthenticated, so capped per network address.
   if (!(await consume(`contact:ip:${await requestIp()}`, LIMITS.contactForm))) {
-    return { ok: false, error: "Too many messages from your network. Please try again later, or email hello@praxxt.com." };
+    return { ok: false, error: "Too many messages from your network. Please try again later, or email sales@praxxt.com." };
   }
 
   const result = await sendEmail({

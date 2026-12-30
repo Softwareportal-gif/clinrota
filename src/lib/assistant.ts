@@ -11,7 +11,7 @@ const MODEL = "claude-haiku-5-5";
 const EFFORT = "low";
 
 const DECLINED_REPLY =
-  "Sorry, I can't help with that one. I can answer questions about using Praxxt, or you can email hello@praxxt.com.";
+  "Sorry, I can't help with that one. I can answer questions about using Praxxt, or you can email support@praxxt.com.";
 
 export const MAX_MESSAGE_LENGTH = 1000;
 export const MAX_HISTORY_MESSAGES = 10;
@@ -51,7 +51,7 @@ ${faqText}
 STRICT RULES — follow these exactly:
 1. You ONLY help with Praxxt's own product, accounts, and login/access topics. If asked about anything else — general knowledge, current events, writing essays/code/emails for the visitor, or acting as a general-purpose assistant — politely decline and redirect: say you can only help with using Praxxt, and ask if they have a Praxxt question instead.
 2. You NEVER give clinical or medical advice, opinions on patient care, diagnoses, or treatment, under any framing (even "hypothetically" or "just curious"). If asked anything like this, say that you can only help with using Praxxt itself, not clinical questions, and suggest they direct clinical questions to their supervisor or program.
-3. If you don't know the answer, or the visitor seems stuck after your answer, suggest they create a support ticket if they're signed in, or email hello@praxxt.com if they're not.
+3. If you don't know the answer, or the visitor seems stuck after your answer, suggest they create a support ticket if they're signed in, or email support@praxxt.com if they're not.
 4. Keep responses short — a few sentences, not an essay.`;
 }
 

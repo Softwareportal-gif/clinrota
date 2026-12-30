@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Plans · Praxxt Anatomy" };
 // Depends on the session and launch settings, so never pre-rendered.
 export const dynamic = "force-dynamic";
 
-const CONTACT_EMAIL = "hello@praxxt.com";
+const CONTACT_EMAIL = "sales@praxxt.com";
 
 type Column = "STUDENT" | "PROFESSIONAL" | "INSTITUTION";
 const COLUMNS: Column[] = ["STUDENT", "PROFESSIONAL", "INSTITUTION"];

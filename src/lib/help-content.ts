@@ -122,7 +122,7 @@ export const USING_PRAXXT_SECTIONS: HelpSection[] = [
       {
         question: "How do I add a supervisor?",
         answer:
-          "From Clinical sites, open a site that uses ward supervision and invite the supervisor by name and email. For other supervisor accounts, email hello@praxxt.com and the Praxxt team will set them up.",
+          "From Clinical sites, open a site that uses ward supervision and invite the supervisor by name and email. For other supervisor accounts, email support@praxxt.com and the Praxxt team will set them up.",
         keywords: ["supervisor", "preceptor", "add", "invite", "mentor", "instructor"],
       },
     ],
@@ -164,13 +164,13 @@ export const USING_PRAXXT_SECTIONS: HelpSection[] = [
       {
         question: "How can my school start using Praxxt?",
         answer:
-          "Use \"Book a demo\" on the Praxxt homepage, or email hello@praxxt.com, and we'll arrange a walkthrough for your program.",
+          "Use \"Book a demo\" on the Praxxt homepage, or email sales@praxxt.com, and we'll arrange a walkthrough for your program.",
         keywords: ["demo", "price", "pricing", "cost", "buy", "subscribe", "school", "institution", "start", "join", "sales", "trial"],
       },
       {
         question: "How do I get more help?",
         answer:
-          "If you're signed in, create a support ticket from the Help page and the Praxxt team will get back to you. You can also email hello@praxxt.com.",
+          "If you're signed in, create a support ticket from the Help page and the Praxxt team will get back to you. You can also email support@praxxt.com.",
         keywords: ["help", "support", "ticket", "problem", "issue", "bug", "error", "contact", "stuck", "broken"],
       },
     ],
